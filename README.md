@@ -4,7 +4,7 @@ Deployment snapshot of [CodeKar](https://github.com/shaurya-s-dev/CodeKar/tree/f
 
 ## Vercel
 
-Import the repository root. The build copies only the browser assets into dist. Without a hosted API the site is a preview and the credential form stays hidden.
+Import the repository root. The build copies only the browser assets into dist. Without a hosted API the site uses a browser-only demo with sample problems and submissions. No credentials are collected. Demo data resets on refresh or exit.
 
 To enable accounts, practice and submissions, deploy the backend separately with PostgreSQL and set CODEKAR_API_ORIGIN in Vercel to its HTTPS origin without a path or trailing slash. Redeploy to apply the same-origin API rewrite. Keep database and signing secrets on the backend.
 

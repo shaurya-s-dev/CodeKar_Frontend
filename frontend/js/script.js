@@ -142,7 +142,7 @@ $("show").onclick=()=>{
 };
 form.onsubmit=async event=>{
     event.preventDefault();
-    if($("authenticate").disabled)return;
+    if(api.demo || $("authenticate").disabled)return;
     const data=Object.fromEntries(new FormData(form));
     const signup=location.hash==="#signup";
     if(!data.password.trim() || data.password.length<8 || new TextEncoder().encode(data.password).length>72){
@@ -247,7 +247,7 @@ function restore(){
     field.value=drafts.get(current+":"+lang.value) ?? languages[lang.value][2];
     editorSync?.();
     showFile();
-    $("result").textContent="Drafts stay in this tab until refresh or logout. Download to keep a copy.";
+    $("result").textContent=api.demo?"Demo only · No code runs. Download before refreshing or exiting.":"Drafts stay in this tab until refresh or logout. Download to keep a copy.";
 }
 field.oninput=()=>{
     showFile();
@@ -270,7 +270,7 @@ $("submit").onclick=async()=>{
     try{
         await api.submit(current,language,source);
         if(revision===version)$("result").textContent=source===field.value && language===lang.value?
-            "Solution stored. No judge result yet.":"Earlier version stored. Current edits have not been submitted.";
+            (api.demo?"Saved in demo submissions until refresh or exit.":"Solution stored. No judge result yet."):"Earlier version stored. Current edits have not been submitted.";
     }catch(error){if(revision===version)$("result").textContent=error.message;}
     finally{$("submit").disabled=false;}
 };
@@ -352,7 +352,9 @@ async function route(){
     const version=++revision;
     const path=location.hash.slice(1)||"home";
     const page=path.startsWith("problem/")?"studio":path;
-    if(["problems","studio","history"].includes(page)&&!api.username){
+    const needsAccount=["problems","studio","history"].includes(page);
+    if(needsAccount && api.demo && !api.username)api.startDemo();
+    if(needsAccount && !api.username){
         target=path;
         location.replace("#login");
         return;
@@ -374,6 +376,7 @@ async function route(){
     form.elements.password.value="";
     if(auth){
         $("auth-title").textContent=$("authenticate").textContent=signup?"Create account":"Log in";
+        if(api.demo)$("auth-title").textContent="Explore CodeKar";
         $("intro").textContent=signup?"Choose a username with letters, numbers or underscores.":"Welcome back. Use your username to log in.";
         $("email-row").hidden=form.elements.email.disabled=!signup;
         form.elements.password.autocomplete=signup?"new-password":"current-password";

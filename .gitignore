@@ -1,0 +1,6 @@
+.vercel/
+dist/
+.env*
+.idea/
+node_modules/
+target/

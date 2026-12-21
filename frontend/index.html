@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CodeKar</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/motion.css">
+    <script type="module" src="js/script.js"></script>
+    <script defer src="js/motion.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header><nav>
+    <a class="brand" href="#home"><span>&lt;/&gt;</span> CodeKar</a>
+    <div class="links"><a href="#problems">Practice</a><a href="#history">Submissions</a></div>
+    <div class="account">
+        <button class="action" id="theme" aria-label="Switch theme">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <g class="sun"><circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+                </g>
+                <path class="moon" d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/>
+            </svg>
+        </button>
+        <a class="guest action" href="#login">Log in</a>
+        <a class="guest primary action" href="#signup">Create account</a>
+        <span id="user"></span><button class="action" id="logout" hidden>Log out</button>
+    </div>
+</nav></header>
+<main id="main" tabindex="-1">
+    <p id="expiry" role="status" hidden>Session ending soon. Download drafts before sign-out clears them.</p>
+    <div id="ambient" aria-hidden="true"><div></div></div>
+    <section class="hero" hidden>
+
+        <div class="hero-content">
+            <div class="hero-badge"><span aria-hidden="true"></span>Algorithm practice</div>
+            <h1 class="hero-title">Pick a problem.<br><span>Write your code.</span></h1>
+            <p class="hero-description">Solve problems in your favorite language and revisit every solution in your submission history.</p>
+            <div class="hero-actions">
+                <a href="#problems" class="btn-primary">Start practicing →</a>
+                <a href="#history" class="btn-secondary">My submissions</a>
+            </div>
+            <ul class="languages" aria-label="Supported languages">
+                <li>JavaScript</li><li>Python</li><li>Java</li><li>C++</li><li>C</li>
+            </ul>
+        </div>
+    </section>
+    <section class="guide" hidden>
+        <div class="page">
+            <h2>How CodeKar works</h2>
+            <ol>
+                <li><h3>Choose a problem</h3><p>Search by title or filter by difficulty. Read the statement and check the time and memory limits.</p></li>
+                <li><h3>Write your solution</h3><p>Switch between five languages in the editor. Download your draft before leaving the page.</p></li>
+                <li><h3>Review your code</h3><p>Submit to save a copy in your account. Open any submission to review it or try the problem again.</p></li>
+            </ol>
+            <a class="action primary" href="#problems">Browse problems →</a>
+            <footer><a class="brand" href="#home"><span>&lt;/&gt;</span> CodeKar</a>
+                <a href="#problems">Practice</a><a href="#history">Submissions</a>
+                <a href="#home" id="top">Back to top ↑</a>
+            </footer>
+        </div>
+    </section>
+    <section id="auth" hidden>
+        <a class="brand" href="#home"><span>&lt;/&gt;</span> CodeKar</a>
+        <h1 id="auth-title"></h1>
+        <p id="intro"></p>
+        <form method="post" id="credentials">
+            <label>Username<input name="username" pattern="[A-Za-z0-9_]+" title="Use letters, numbers or underscores" required maxlength="32" autocomplete="username" placeholder="Your username"></label>
+            <label id="email-row">Email<input name="email" type="email" required autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
+            <label for="password">Password</label><span class="password"><input id="password" type="password" required name="password" minlength="8" maxlength="24" placeholder="8–24 characters" autocomplete="current-password">
+            <button type="button" id="show" aria-controls="password" aria-label="Show password">Show</button></span>
+            <button class="action primary" id="authenticate"></button>
+            <p role="status" id="auth-status"></p>
+        </form>
+        <span id="prompt"></span> <a id="switch"></a>
+    </section>
+    <section id="library" class="page" hidden>
+        <h1>Practice</h1>
+        <p>Choose a problem to open it in the editor.</p>
+        <div class="tools">
+            <input type="search" id="search" placeholder="Search problems" aria-label="Search problems">
+            <select id="level" aria-label="Filter difficulty"><option value="">All difficulties</option><option value="EASY">Easy</option><option value="MEDIUM">Medium</option><option value="HARD">Hard</option></select>
+        </div>
+        <div class="list-head"><span id="count" role="status"></span><button id="clear" hidden>Clear filters</button></div>
+        <div class="panel" id="problems"></div>
+    </section>
+    <section id="studio" class="page" hidden>
+        <a href="#problems">← All problems</a>
+        <p id="problem-status" role="status"></p>
+        <div id="split" hidden>
+            <article class="panel"><span id="difficulty"></span><h1 id="title"></h1><p id="limits"></p><div id="statement"></div></article>
+            <div role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="60" aria-valuenow="40" id="divider" aria-controls="statement" aria-label="Resize problem panel"></div>
+            <section class="panel" id="editor">
+                <div class="tools"><select id="lang" aria-label="Programming language"></select>
+                    <button class="action" id="download">Download</button>
+                    <button class="action" id="expand" aria-pressed="false">Fullscreen</button>
+                </div>
+                <div class="file-bar"><span id="filename"></span><span id="length"></span></div>
+                <div id="monaco" hidden></div><textarea id="source" aria-label="Solution" spellcheck="false" maxlength="50000"></textarea>
+                <div class="tools"><button class="primary action" id="submit">Submit solution</button><a href="#history">My submissions →</a></div>
+                <p id="result" role="status" aria-atomic="true"></p>
+            </section>
+        </div>
+    </section>
+    <section class="page" id="history" hidden>
+        <h1>My submissions</h1>
+        <p>Open a submission to see your code. Pending solutions are saved but haven’t been graded.</p>
+        <div id="records" class="panel" aria-label="Submission history" role="region"></div>
+    </section>
+</main>
+</body>
+</html>

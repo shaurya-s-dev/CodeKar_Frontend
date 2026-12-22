@@ -5,7 +5,7 @@ const preview=document.documentElement.dataset.preview==="true";
 function Navigation(){
   return (<header><nav>
     <a className="brand" href="#home"><img width="32" height="32" alt="" src="assets/byte.svg"/> CodeKar</a>
-    <div className="links"><a href="#problems">Practice</a><a href="#dashboard">Progress</a><a href="#battles">Battles</a><a href="#tournaments">Tournaments</a><a href="#history">Submissions</a></div>
+    <div className="links"><a href="#problems">Practice</a><a href="#dashboard">Progress</a><a href="#battles">Battles</a><a href="#tournaments">Tournaments</a><a href="#history">Submissions</a><a href="#profile">Profile</a></div>
     <div className="account">
         <button className="action" id="theme" aria-label="Switch theme">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -15,8 +15,8 @@ function Navigation(){
                 <path className="moon" d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/>
             </svg>
         </button>
-        {!preview&&<a className="guest action" href="#login">Log in</a>}
-        <a className="guest primary action" href="#demo">Try demo ↗</a>
+        <a className="guest action" href="#login">Log in</a>
+        <a className="guest primary action" href="#guest">Guest mode ↗</a>
         <span id="user"></span><button className="action" id="logout" hidden>Log out</button>
     </div>
 </nav></header>);
@@ -34,7 +34,7 @@ function Hero({page}){
         <div className="hero-content">
             <div className="hero-badge"><span aria-hidden="true"></span><b id="motivation">One problem closer.</b></div>
             <h1 className="hero-title"><strong>Less scroll.</strong> <span>More code.</span></h1>
-            <p className="hero-description">{preview?"Explore six DSA problems in five languages. Grading and live matches run locally.":"Practice DSA. Race a friend. Trade hints when you get stuck."}</p>
+            <p className="hero-description">{preview?"Practice in five languages. Try a simulated battle or chase a new badge.":"Practice DSA. Race a friend. Trade hints when you get stuck."}</p>
             <div className="hero-actions">
                 <a href="#problems" className="btn-primary">Start practicing →</a>
                 {preview?<a href="#history" className="btn-secondary">View submissions</a>:<a href="#battles" className="btn-secondary">1v1 battles</a>}
@@ -74,16 +74,18 @@ function Account({page}){
         </div>
         <h1 id="auth-title"></h1>
         <p id="intro"></p>
+        <button type="button" className="action google" disabled><b aria-hidden="true">G</b> Sign in with Google <small>Preview</small></button>
         <form method="post" id="credentials">
+        <fieldset disabled={preview}>
             <label>Username<input name="username" pattern="[A-Za-z0-9_]+" title="Use letters, numbers or underscores" required maxLength="32" autoComplete="username" placeholder="Your username"/></label>
             <label id="email-row">Email<input name="email" type="email" required autoComplete="email" maxLength="200" placeholder="you@example.com"/></label>
             <label htmlFor="password">Password</label><span className="password"><input id="password" type="password" required name="password" minLength="8" maxLength="24" placeholder="8–24 characters" autoComplete="current-password"/>
             <button type="button" id="show" aria-controls="password" aria-label="Show password">Show</button></span>
             <button className="action primary" id="authenticate"></button>
-            <p role="status" id="auth-status"></p>
+            </fieldset><p role="status" id="auth-status"></p>
         </form>
         <span id="prompt"></span> <a id="switch"></a>
-        <div className="ticket-bottom"><a href="#demo">Explore the demo ↗</a></div>
+        <div className="ticket-bottom"><a className="action primary" href="#guest">Continue as guest ↗</a></div>
         </div>
     </section>);
 }
@@ -115,7 +117,7 @@ function Studio({page}){
             <section className="panel" id="editor">
                 <div className="kicker">Code editor</div>
                 <div className="tools"><select id="lang" aria-label="Programming language"></select>
-                    <button className="action" id="download">Download</button>
+                    <button className="action" id="copy-code">Copy</button><button className="action" id="reset-code">Reset</button><button className="action" id="download">Download</button>
                     <button className="action" id="expand" aria-pressed="false">Fullscreen</button>
                 </div>
                 <div className="file-bar"><span id="filename"></span><span id="length"></span></div>
@@ -146,7 +148,7 @@ export function App({page}){
     <Hero page={page}/>
     <Guide page={page}/>
     <Account page={page}/>
-    <div id="connection" role="status"></div><section id="extra" className="page" hidden={!["dashboard","battles","tournaments"].includes(page)}><Outlet name="extra"/></section>
+    <div id="connection" role="status"></div><section id="extra" className="page" hidden={!["dashboard","battles","tournaments","profile"].includes(page)}><Outlet name="extra"/></section>
     <Practice page={page}/>
     <Studio page={page}/>
     <History page={page}/>

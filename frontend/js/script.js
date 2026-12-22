@@ -3,7 +3,7 @@ if (location.port === "5500" && ["localhost", "127.0.0.1"].includes(location.hos
     location.replace("http://127.0.0.1:8094/" + location.hash);
 }
 import * as server from "./api.js";
-import * as demo from "./demo.js";
+import * as guest from "./guest.js";
 import {show,display} from "./arena.js";
 import "./motion.js";
 import {starter} from "./starter.js";
@@ -106,23 +106,23 @@ let registered=false, expired=false;
 let revision=0, target="problems", catalog=[], current="", editorSync;
 const drafts=new Map(),saved=new Set();
 
-let room=null, stats={attempts:[]}, guestId="", poll, generation=0;
-let arenaReady=!preview;
+let room=null, stats={attempts:[]}, poll, generation=0;
+let arenaReady=true;
 let spent=0, lastActivity=0;
-const extraPages=["dashboard","battles","tournaments"];
+const extraPages=["dashboard","battles","tournaments","profile"];
 const protectedPages=["problems","studio","history",...extraPages];
 for(const topic of new Set(Object.values(contracts).map(c=>c.topic)))$("topic").add(new Option(topic,topic));
 
 async function request(payload){
     const before=generation;
-    const response=await server.arena(payload,api===demo?guestId:"");
+    const response=await api.arena(payload,"");
     if(before!==generation)throw Error("Session ended.");
     return response;
 }
 function clearArena(){
     generation++;
-    guestId="";
-    arenaReady=!preview;
+
+    arenaReady=true;
     stats={attempts:[]};
     updateRoom(null);
     show("extra",null);
@@ -130,16 +130,6 @@ function clearArena(){
 }
 function renderExtra(){
     const page=location.hash.slice(1);
-    if(preview&&extraPages.includes(page)){
-        const info={
-            dashboard:["Progress","Track accuracy, active days and time spent on each problem."],
-            battles:["1v1 battles","Race the same problem, request hints and compare solutions with your opponent."],
-            tournaments:["Tournaments","Host a four- or eight-player knockout bracket or join a weekly or monthly heat."]
-        };
-        const [title,description]=info[page];
-        show("extra","preview",{title,description});
-        return;
-    }
     if(extraPages.includes(page)&&!stats.ranking){
         show("extra","loading");
         return;
@@ -210,12 +200,12 @@ window.addEventListener("pageshow",api.checkExpiry);
 document.addEventListener("visibilitychange",api.checkExpiry);
 $("logout").onclick=async()=>{
     if(drafts.size && !confirm("Log out and clear your unsaved drafts? Download any code you want to keep first."))return;
-    const wasDemo=api===demo;
+    const wasGuest=api===guest;
     const pending=api.logout();
     api.clearSession();
     api=server;
     resetPrivateData();
-    if(wasDemo)location.replace("#home");
+    if(wasGuest)location.replace("#home");
     await pending.catch(()=>{});
 };
 $("show").onclick=()=>{
@@ -241,14 +231,18 @@ form.onsubmit=async event=>{
     $("auth-status").textContent="";
     try{
         if(signup){
-            await api.register(data);
+            await server.register(data);
             if(version!==revision)return;
             registered=true;
             location.hash="login";
             form.elements.password.value="";
         }else{
-            await api.login(data.username,data.password);
-            if(version!==revision){api.clearSession();return;}
+            await server.login(data.username,data.password);
+            if(version!==revision){server.clearSession();return;}
+            if(api===guest){
+                guest.clearSession();api=server;clearArena();drafts.clear();saved.clear();
+                current="";field.value="";editorSync?.();$("records").replaceChildren();
+            }
             form.reset();
             location.hash=target;
             target="problems";
@@ -336,7 +330,7 @@ function restore(){
     field.value=drafts.get(current+":"+lang.value) ?? (contracts[current]?starter(current,lang.value):"");
     editorSync?.();
     showFile();
-    $("result").textContent="Drafts stay in this tab until refresh or logout. Download to keep a copy.";
+    $("result").textContent=api===guest?"Guest editor · Attempts are saved without grading. Download to keep your code.":"Drafts stay in this tab until refresh or logout. Download to keep a copy.";
 }
 field.oninput=()=>{
     showFile();
@@ -344,6 +338,14 @@ field.oninput=()=>{
     $("result").textContent="Edited · Download to keep a copy.";
 };
 lang.onchange=restore;
+$("reset-code").onclick=()=>{
+    if(!current||!confirm("Replace this draft with the starter code?"))return;
+    drafts.delete(current+":"+lang.value);restore();
+};
+$("copy-code").onclick=async()=>{
+    try{await navigator.clipboard.writeText(field.value);$("result").textContent="Code copied."}
+    catch{$("result").textContent="Clipboard unavailable. Select your code and copy it manually."}
+};
 $("download").onclick=()=>{
     const anchor=document.createElement("a");
     anchor.download=current+"."+languages[lang.value][1];
@@ -355,14 +357,27 @@ $("submit").onclick=async()=>{
     const version=revision,source=field.value,language=lang.value;
     if(!source.trim()||source.length>50000){$("result").textContent="Enter 1–50,000 characters.";return;}
     $("submit").disabled=true;
-    $("result").textContent=language==="JS"?"Submitting…":"Checking "+languages[language][0]+" locally…";
+    $("result").textContent=api===guest?"Saving…":language==="JS"?"Submitting…":"Checking "+languages[language][0]+" locally…";
     try{
         const m=myMatch(), playing=m&&!m.finished&&m.slug===current;
         if(contracts[current]&&(arenaReady||playing)){
             const slug=current;
             const result=await request({action:"attempt",slug,language,code:source,seconds:spent,
                 ...(playing?{room:room.code,round:room.rounds.length-1}:{})});
-            if(api===demo)await demo.submit(slug,language,source,result.verdict);
+            if(api===guest){
+                await guest.submit(slug,language,source,"UNGRADED");
+                if(version===revision){
+                    spent=0;
+                    $("result").textContent=playing?"Sample round complete · Code saved without grading. View the room for results.":"Saved in guest history · Code was not graded.";
+                    if(playing){
+                        updateRoom(guest.arena({action:"state",room:room.code}));
+                        const link=node("a",room.finished?" View results →":" Next round →");
+                        link.href=room.size>2?"#tournaments":"#battles";
+                        $("result").append(link);
+                    }
+                }
+                return;
+            }
             if(version===revision){
                 spent=0;
                 $("result").textContent=result.verdict.replaceAll("_"," ")+" · "+result.passed+"/"+result.total+" tests passed."+(field.value!==source||language!==lang.value?" Graded the previous draft.":"");
@@ -373,7 +388,7 @@ $("submit").onclick=async()=>{
         await api.submit(savedSlug,language,source);
         if(session===generation)saved.add(savedSlug);
         if(revision===version)$("result").textContent=source===field.value && language===lang.value?
-            (api===demo?"Saved in demo submissions until refresh or exit.":"Solution stored. No judge result yet."):"Earlier version stored. Current edits have not been submitted.";
+            (api===guest?"Saved in guest submissions until refresh or exit.":"Solution stored. No judge result yet."):"Earlier version stored. Current edits have not been submitted.";
     }catch(error){if(revision===version)$("result").textContent=error.message;}
     finally{$("submit").disabled=false;}
 };
@@ -460,24 +475,24 @@ async function openProblem(slug,version){
 async function route(){
     const version=++revision;
     const path=location.hash.slice(1)||"home";
-    if(preview&&["login","signup"].includes(path)){location.replace("#demo");return;}
-    if(preview&&!api.username&&(path.startsWith("problem/")||protectedPages.includes(path))){
-        demo.startDemo();
-        api=demo;
+
+    if(!api.username&&(path.startsWith("problem/")||protectedPages.includes(path))){
+        guest.startGuest();
+        api=guest;
     }
-    if(path==="demo"){
-        if(!server.username && !demo.username){
-            guestId=crypto.randomUUID();
-            demo.startDemo();
-            api=demo;
+    if(path==="guest"){
+        if(!server.username && !guest.username){
+
+            guest.startGuest();
+            api=guest;
         }
         location.replace("#problems");
         return;
     }
-    $("logout").textContent=api===demo?"Exit demo":"Log out";
-    $("submit").textContent=api===demo?"Submit demo":"Submit solution";
-    document.querySelector("#history > p").textContent=api===demo
-        ?preview?"Demo submissions are ungraded and reset on refresh or exit.":"Sample solutions and demo submissions reset on refresh or exit. All five languages include test results."
+    $("logout").textContent=api===guest?"Exit guest":"Log out";
+    $("submit").textContent=api===guest?"Save attempt":"Submit solution";
+    document.querySelector("#history > p").textContent=api===guest
+        ?"Guest mode · Sample history and your ungraded attempts reset on refresh or exit."
         :"Open a submission to see your code. Pending solutions are saved but haven’t been graded.";
     const page=path.startsWith("problem/")?"studio":path;
     if(protectedPages.includes(page)&&!api.username){
@@ -486,17 +501,17 @@ async function route(){
         return;
     }
     const signup=page==="signup",auth=signup||page==="login";
-    if(auth && api.username){location.replace("#problems");return;}
+    if(auth && server.username){location.replace("#problems");return;}
     const section=auth?"auth":(protectedPages.includes(page)?page:"home");
     display(section);
-    document.querySelectorAll(".guest").forEach(el=>el.hidden=!!api.username);
+    document.querySelectorAll(".guest").forEach(el=>el.hidden=el.hash==="#login"?!!server.username:!!api.username);
     for(const link of document.querySelectorAll(".links a")){
         if(link.hash==="#"+(section==="studio"?"problems":section))link.setAttribute("aria-current","page");
         else link.removeAttribute("aria-current");
     }
     $("logout").hidden=!api.username;
     $("user").textContent=api.username;
-    document.title=({home:"Practice & compete",dashboard:"Progress",battles:"Battles",tournaments:"Tournaments",auth:signup?"Create account":"Log in",studio:"Editor",problems:"Practice",history:"My submissions"})[section]+" | CodeKar";
+    document.title=({profile:"Profile",home:"Practice & compete",dashboard:"Progress",battles:"Battles",tournaments:"Tournaments",auth:signup?"Create account":"Log in",studio:"Editor",problems:"Practice",history:"My submissions"})[section]+" | CodeKar";
     expand(false);
     window.scrollTo(0,0);
     form.elements.password.value="";
@@ -504,7 +519,9 @@ async function route(){
         $("auth-title").textContent=signup?"Create account":"Welcome back.";
         $("authenticate").textContent=signup?"Create account":"Log in";
         $("intro").textContent=signup?"Choose a username with letters, numbers or underscores.":"Log in to pick up where you left off.";
-        $("email-row").hidden=form.elements.email.disabled=!signup;
+        $("email-row").hidden=!signup;
+        form.elements.email.disabled=preview||!signup;
+        if(preview)$("intro").textContent="Account preview · Sign-in is unavailable here. Continue as a guest to explore every page.";
         form.elements.password.autocomplete=signup?"new-password":"current-password";
         form.elements.password.type="password";
         $("show").textContent="Show";
@@ -522,13 +539,13 @@ async function route(){
         if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
     }
     try{
-        if(preview&&extraPages.includes(section))return;
+
         if(section==="problems"||extraPages.includes(section)){
             $("search").disabled=$("level").disabled=true;
             $("count").textContent="";
             $("clear").hidden=true;
             loading($("problems"),"Loading problems…");
-            const [rows,activity]=await Promise.all([api.listProblems(),preview?null:request({action:"stats"}).catch(error=>{
+            const [rows,activity]=await Promise.all([api.listProblems(),request({action:"stats"}).catch(error=>{
                 if(section!=="problems")throw error;
                 return null;
             })]);
@@ -538,9 +555,9 @@ async function route(){
             catalog=rows;stats=activity||{attempts:[]};
             $("progress").disabled=!arenaReady;
             if(!arenaReady)$("progress").value="";
-            document.querySelector("#library > p").textContent=arenaReady
+            document.querySelector("#library > p").textContent=api===guest?"Guest mode · Sample progress. Your edits and ungraded attempts stay in this tab.":arenaReady
                 ?"All five languages are graded locally. Choose a problem to start."
-                :preview?"Demo · Edit in five languages. Submissions are ungraded and reset when you refresh or exit.":"Local grading is offline. You can still edit and save solutions.";
+                :preview?"Guest · Edit in five languages. Submissions are ungraded and reset when you refresh or exit.":"Local grading is offline. You can still edit and save solutions.";
             renderExtra();
             renderCatalog();
         }else if(section==="studio") await openProblem(path.slice(8),version);

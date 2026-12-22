@@ -1,0 +1,34 @@
+.google{width:100%;display:flex;justify-content:center;gap:12px;margin:16px 0;background:var(--ink);color:var(--bg)}
+.google b{font:bold 21px Arial;color:#4285f4}
+.google small{font:11px var(--mono);text-transform:uppercase}
+.google:disabled,#credentials :disabled{cursor:not-allowed}
+.google:disabled{opacity:.82}
+#credentials fieldset{border:0;padding:0;margin:0;min-width:0}
+.profileBanner{display:flex;align-items:center;gap:24px;min-height:180px;background:linear-gradient(90deg,#07101afa,#07101a88),url(../assets/midnight.png) center 47%/cover!important;color:#fff5e5}
+[data-theme=light] .profileBanner{background:linear-gradient(90deg,#fff8eeef,#fff8ee55),url(../assets/sunrise.png) center/cover!important;color:#172335}
+.profileBanner img,.awards img{image-rendering:pixelated}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin:20px 0}
+#extra .awards article{margin:0;display:flex;align-items:start;flex-direction:column}
+.awards h3{margin:14px 0 0}
+.awards strong{color:var(--primary-color);margin-top:auto;font:13px var(--mono)}
+.bracket p{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px;border-left:3px solid var(--signal);background:var(--bg)}
+.action[aria-pressed=true]{outline:2px solid var(--primary-color)}
+@media(prefers-reduced-motion:no-preference){
+ #extra>h1,.profileBanner,#studio #split{animation:arrive .2s ease-out}
+ .awards article{transition:transform .18s,border-color .18s}
+ .awards article:hover{transform:translateY(-3px);border-color:var(--primary-color)!important}
+}
+@media(max-width:1250px){
+ nav{display:grid;grid-template-columns:1fr auto;gap:10px}
+ nav .links{grid-column:1/-1;grid-row:2;justify-content:center}
+}
+@media(max-width:760px){
+ nav{grid-template-columns:1fr auto auto auto}
+ nav .links{flex-wrap:wrap;gap:8px 16px}
+ nav #logout{grid-column:4}
+ #extra .profileBanner{gap:12px}
+ .profileBanner img{width:50px}
+}
+@media(max-width:460px){nav .links{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}nav .brand{font-size:16px}nav #logout{font-size:11px}}
+
+.sample-note{font:13px var(--mono);color:var(--peach);border-left:3px solid var(--signal);padding:4px 12px} .ticket-bottom a.primary{color:white;width:100%}

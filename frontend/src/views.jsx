@@ -6,8 +6,37 @@ const duration=s=>Math.floor(s/60)+"m "+Math.floor(s%60)+"s";
 const day=t=>new Date(t).toLocaleDateString("sv-SE");
 const percent=(n,d)=>d?Math.round(100*n/d)+"%":"—";
 const accepted=a=>a.verdict==="ACCEPTED";
+function Profile({stats,catalog}){
+  const custom=stats.custom||{};
+  const [name,setName]=useState(stats.sample&&custom.name||stats.name);
+  const [icon,setIcon]=useState(stats.sample&&custom.icon||"byte");
+  const solved=new Set(stats.attempts.filter(accepted).map(a=>a.slug));
+  const awards=[
+    ["terminal","First commit","Submit a solution",stats.attempts.length],
+    ["mountain","Summit","Solve three problems",solved.size>=3],
+    ["byte","Duelist","Win a match",stats.wins],
+    ["disk","Cup holder","Win a tournament",stats.cups],
+    ["mountain","Full clear","Solve every problem",catalog.length&&solved.size===catalog.length]
+  ];
+  return <>
+    <div className="kicker">{stats.sample?"Guest · sample activity":"Account"}</div>
+    <div className="profileBanner panel"><img src={"assets/"+icon+".svg"} alt="" width="74"/>
+      <div><h1>{name||"Guest"}</h1><span>{solved.size} solved · {stats.wins} wins · {stats.cups} {stats.cups===1?"cup":"cups"}</span></div>
+    </div>
+    {stats.sample&&<div className="tools my-4">
+      <label>Display name <input maxLength={22} value={name} onChange={e=>{setName(e.target.value);custom.name=e.target.value}}/></label>
+      {["byte","mountain","terminal","disk"].map(i=><button className="action" key={i} aria-label={"Choose "+i} aria-pressed={i===icon} onClick={()=>{setIcon(i);custom.icon=i}}><img alt="" width="26" src={"assets/"+i+".svg"}/></button>)}
+    </div>}
+    <h2>Badge collection · {awards.filter(a=>a[3]).length}/{awards.length}</h2>
+    <div className="awards">{awards.map(([image,title,desc,on])=><article key={title} className="panel">
+      <img src={"assets/"+image+".svg"} width="42" alt=""/><h3>{title}</h3><p>{desc}</p><strong>{on?"Unlocked":"Locked"}</strong>
+    </article>)}</div>
+    <a href="#dashboard">View progress →</a>
+  </>
+}
+
 function Dashboard({stats,catalog}){
-  const rows=stats.attempts;
+  const rows=stats.attempts.filter(a=>a.verdict!=="SAVED");
   const solved=new Set(rows.filter(accepted).map(a=>a.slug));
   const tried=new Set(rows.map(a=>a.slug));
   const seconds=list=>list.reduce((n,a)=>n+a.seconds,0);
@@ -29,7 +58,7 @@ function Dashboard({stats,catalog}){
   const metrics=[["Solved",solved.size+" / "+catalog.length],["Success rate",accuracy(rows)],["Avg. per problem",tried.size?duration(seconds(rows)/tried.size):"—"],["Active streak",streak+(streak===1?" day":" days")]];
   return <>
     <div className="kicker">Personal analytics</div><h1>Your progress</h1>
-    <p>{rows.length?rows.length+(rows.length===1?" graded submission · ":" graded submissions · ")+duration(seconds(rows))+" in the editor":"Submit a solution to start tracking progress."} · Local activity</p>
+    <p>{rows.length?rows.length+(rows.length===1?" graded submission · ":" graded submissions · ")+duration(seconds(rows))+" in the editor":"Submit a solution to start tracking progress."} · {stats.sample?"Sample activity · Guest mode":"Local activity"}</p>
     <div className="metrics my-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">{metrics.map(([label,value])=><div key={label}>{label}<strong>{value}</strong></div>)}</div>
     <div className="my-6 grid gap-4 md:grid-cols-2">
       <article className="panel"><h2>Activity</h2><p>Graded submissions · 14 days</p>
@@ -42,7 +71,7 @@ function Dashboard({stats,catalog}){
         {weak && <a href={"#problem/"+(weak.items.find(i=>!solved.has(i.slug))||weak.items[0]).slug}>Review {weak.name} →</a>}
       </article>
     </div>
-    <h2>Achievements</h2>
+    <h2>Achievements</h2><a href="#profile">Badge collection →</a>
     <p>{[solved.size&&"First solve",streak>=3&&"Three-day streak",stats.wins&&"Match winner",stats.cups&&"Cup champion"].filter(Boolean).join(" · ")||"Pass every test on one problem to unlock First solve."}</p>
     <h2>Time by problem</h2>
     {catalog.map(p=><a className="timeRow" key={p.slug} href={"#problem/"+p.slug}>{p.title}<span>{solved.has(p.slug)?"Solved":tried.has(p.slug)?"Attempted":"Unsolved"}</span>{duration(seconds(rows.filter(a=>a.slug===p.slug)))}</a>)}
@@ -68,10 +97,11 @@ function Lobby({tournament,request,catalog,stats,join}){
   return <>
     <div className="kicker">{tournament?"Knockout series":"Head to head"} · {stats.name}</div>
     <h1>{tournament?"Tournaments":"1v1 battles"}</h1>
+    {stats.sample&&<div className="sample-note">Guest mode · Simulated opponents, chat and results</div>}
     <p>{tournament?"Run a four- or eight-player bracket. Each round brings a new problem.":"Same problem. Same clock. Ask your opponent for a hint whenever you need one."}</p>
-    {!tournament&&<button className="action primary" disabled={busy} onClick={()=>event("quick")}>Find a local opponent →</button>}
+    {!tournament&&<button className="action primary" disabled={busy} onClick={()=>event("quick")}>{stats.sample?"Play a sample match →":"Find a local opponent →"}</button>}
     {tournament&&<article className="panel"><h2>Open events</h2>
-      <p>Join the next local heat. The opening problem rotates each week or month. Rounds last 15 minutes.</p>
+      <p>{stats.sample?"Play a simulated bracket.":"Join the next local heat."} The opening problem rotates each week or month. Rounds last 15 minutes.</p>
       <div className="tools"><button className="action" disabled={busy} onClick={()=>event("weekly")}>Weekly Sprint · 4 players</button>
       <button className="action" disabled={busy} onClick={()=>event("monthly")}>Monthly Masters · 8 players</button></div></article>}
     <div className="my-6 grid gap-4 md:grid-cols-2">
@@ -86,12 +116,12 @@ function Lobby({tournament,request,catalog,stats,join}){
       <div><form className="panel" onSubmit={send}><h2>Join with a code</h2>
         <label>Room code<input name="room" required maxLength="8" pattern="[a-fA-F0-9]{8}" placeholder="8 characters"/></label>
         <button className="action" disabled={busy}>Join room →</button>
-        <p>Local play · Open Try demo in another tab to join as a second player.</p></form>
-        <article className="panel"><h2>Match rules</h2><p>Any of the five languages. First full pass wins. At timeout the most tests passed wins. Ties {tournament?"extend the round by two minutes.":"end in a draw."}</p></article>
+        <p>{stats.sample?"Try CAFE2026 for a sample room. Opponents and results are simulated.":"Share your code with a signed-in player."}</p></form>
+        <article className="panel"><h2>Match rules</h2><p>{stats.sample?"Save an attempt to preview a win. No code is graded.":"Any of the five languages. First full pass wins."} At timeout the most tests passed wins. Ties {tournament?"extend the round by two minutes.":"end in a draw."}</p></article>
       </div>
     </div>
     {error&&<p role="alert">{error}</p>}
-    <h2>Local standings</h2>
+    <h2>{stats.sample?"Sample standings":"Local standings"}</h2>
     {stats.ranking.length?stats.ranking.map((r,i)=><div key={i} className="timeRow">#{i+1} {r.name}<span>{r.wins} wins</span>{i===0?"Champion":""}</div>):<p>Win a battle or tournament to appear here.</p>}
   </>;
 }
@@ -113,19 +143,19 @@ function Room({room,request,update,compact}){
     }catch(e){setError(e.message)}
   }
   return <div className="match">
-    {!compact&&<><div className="kicker">{room.size>2?"Tournament":"1v1 battle"} · Local room</div>
+    {!compact&&<><div className="kicker">{room.size>2?"Tournament":"1v1 battle"} · {room.sample?"Simulation · No live players":"Local room"}</div>
     <h1>{room.title||"Battle room"}</h1></>}
-    <div className="matchHead my-3 flex flex-wrap items-center justify-between gap-2"><strong>Room <code>{room.code}</code></strong>
+    <div className="matchHead my-3 flex flex-wrap items-center justify-between gap-2"><strong>{room.sample?"Sample · ":"Room "}<code>{room.code}</code></strong>
       {active&&<b>{match.overtime?"Overtime · ":""}{String(Math.floor(left/60)).padStart(2,"0")}:{String(left%60).padStart(2,"0")}</b>}
       {!compact&&<button className="action" onClick={()=>update(null)}>Leave view</button>}</div>
     {!match?<><h2>Waiting for players · {room.players.length}/{room.size}</h2>
       <p>Share the code with another local player. The timer starts when everyone joins.</p>
       <p>{room.players.join("  /  ")}</p></>:<>
       {room.finished&&<h2>{room.champion?room.champion+" wins!":"Draw"}</h2>}
-      {room.size>2&&!compact&&room.rounds.map((matches,i)=><article key={i} className="panel">
+      {room.size>2&&!compact&&room.rounds.map((matches,i)=><article key={i} className="panel bracket">
         <h3>Round {i+1}</h3>{matches.map((m,j)=><p key={j}>{m.players.join(" vs ")} · {m.winner?m.winner+" advances":"Playing"} {m.seat>=0&&<button className="action" onClick={()=>select(i===recent?null:i)}>View round</button>}</p>)}</article>)}
-      <div className="scores my-6 grid grid-cols-2 gap-2">{match.players.map((p,i)=><div key={i}><strong>{p}{match.seat===i?" (you)":""}</strong><br/>{match.scores[i]} tests passed · {match.tries[i]} tries</div>)}</div>
-      {active&&!compact&&<a className="action primary" href={"#problem/"+match.slug}>Open {match.slug} →</a>}
+      <div className="scores my-6 grid grid-cols-2 gap-2">{match.players.map((p,i)=><div key={i}><strong>{p}{match.seat===i?" (you)":""}</strong><br/>{match.scores[i]} {room.sample?"sample points":"tests passed"} · {match.tries[i]} {match.tries[i]===1?"try":"tries"}</div>)}</div>
+      {active&&!compact&&<a className="action primary" href={"#problem/"+match.slug}>Open {match.slug.replaceAll("-"," ")} →</a>}
       {compact&&<a href={room.size>2?"#tournaments":"#battles"}>{room.size>2?"View bracket & next round →":"View room →"}</a>}
       <h3>Talk it through</h3>
       <div className="messages max-h-52 overflow-auto" role="log">{match.messages.map((m,i)=><p key={i}><strong>{m.from}</strong> {m.help?" · Hint request · ":" · "}{m.text}</p>)}</div>
@@ -147,11 +177,6 @@ export function Outlet({name}){
   return view;
 }
 export function show(id,page,props){
-  const element=page==="preview"?<article className="panel">
-    <div className="kicker">Local edition</div><h1>{props.title}</h1>
-    <p>{props.description}</p><p>The hosted demo includes the editor and temporary submissions. This feature needs the local CodeKar server.</p>
-    <div className="tools"><a className="action primary" href="#problems">Practice →</a>
-    <a className="action" href="https://github.com/shaurya-s-dev/CodeKar_Frontend/blob/main/frontend/ARENA.md">Local setup ↗</a></div>
-  </article>:page==="loading"?<p role="status">Loading…</p>:page==="error"?<p role="alert">{props.message} <button className="action" onClick={props.retry}>Retry</button></p>:page==="dashboard"?<Dashboard {...props}/>:page==="room"?<Room {...props}/>:page?<Lobby key={page} {...props} tournament={page==="tournaments"}/>:null;
+  const element=page==="profile"?<Profile {...props}/>:page==="loading"?<p role="status">Loading…</p>:page==="error"?<p role="alert">{props.message} <button className="action" onClick={props.retry}>Retry</button></p>:page==="dashboard"?<Dashboard {...props}/>:page==="room"?<Room {...props}/>:page?<Lobby key={page} {...props} tournament={page==="tournaments"}/>:null;
   outlets.get(id)(element);
 }

@@ -49,7 +49,7 @@ public class SecurityConfig {
                 .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers(HttpMethod.GET,"/","/index.html","/css/**","/js/**","/assets/**","/health").permitAll()
-                    .requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login").permitAll()
+                    .requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login","/api/arena").permitAll()
                     .requestMatchers(HttpMethod.GET,"/api/problems","/api/problems/*","/api/users/me/submissions","/api/submissions/*").authenticated()
                     .requestMatchers(HttpMethod.POST,"/api/problems/*/submissions","/api/auth/logout").authenticated()
                     .requestMatchers("/api/problems/**").hasRole("ADMIN")

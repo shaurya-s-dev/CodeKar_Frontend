@@ -59,6 +59,10 @@ public class SubmissionService {
     }
 
     public CreateSubmissionDTO createSubmission(CreateSubmissionDTO createSubmissionDTO , String slug) {
+        return store(createSubmissionDTO, slug, Verdict.PENDING);
+    }
+
+    public CreateSubmissionDTO store(CreateSubmissionDTO createSubmissionDTO, String slug, Verdict verdict) {
         ProblemEntity problem = problemRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Problem with the slug " + slug + " does not exists"));
         UserEntity user = currentUser();
@@ -68,7 +72,7 @@ public class SubmissionService {
                 .problemEntity(problem)
                 .language(createSubmissionDTO.getLanguage())
                 .code(createSubmissionDTO.getCode())
-                .verdict(Verdict.PENDING)
+                .verdict(verdict)
 
 
                 .createdAt(LocalDateTime.now())

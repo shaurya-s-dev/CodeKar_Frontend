@@ -30,7 +30,7 @@ export function clearSession() {
     token = "";
     username = "";
 }
-async function request(path, body, authenticated = true) {
+async function request(path, body, authenticated = true, guest = "") {
     if (authenticated) checkExpiry();
     const bearer = token;
     const headers = {Accept: "application/json, text/plain"};
@@ -38,14 +38,16 @@ async function request(path, body, authenticated = true) {
         if (!bearer) throw Error("Log in to continue.");
         headers.Authorization = "Bearer " + bearer;
     }
+    if (guest) headers["X-Demo"]=guest;
     if (body) headers["Content-Type"] = "application/json";
     let response;
     try {
         response = await fetch("/api/" + path, {
             method: body ? "POST" : "GET", body: JSON.stringify(body), headers,
-            cache: "no-store", redirect: "error", credentials: "omit", signal: AbortSignal.timeout(15000)
+            cache: "no-store", redirect: "error", credentials: "omit", signal: AbortSignal.timeout(path==="arena"&&body?.action==="attempt"?32000:15000)
         });
     } catch {
+        if (path==="arena") throw Error("Local arena unavailable.");
         if (body && authenticated) throw Error("Could not confirm submission. Check My submissions before retrying.");
         throw Error("Could not reach CodeKar. Check your connection and try again.");
     }
@@ -60,7 +62,7 @@ async function request(path, body, authenticated = true) {
         throw Error(message[response.status] || "The server could not complete this request.");
     }
     if (path === "auth/logout") return;
-    if (body && path !== "auth/login") {
+    if (body && path !== "auth/login" && path!=="arena") {
         if (response.status !== 201) throw Error("The server did not confirm the save. Check before retrying.");
         return;
     }
@@ -70,6 +72,11 @@ async function request(path, body, authenticated = true) {
     catch { throw Error("Invalid server response. Please try again."); }
     if (authenticated && bearer !== token) throw Error("Session changed.");
     return data;
+}
+export async function arena(payload,guest){
+    const response=await request("arena",payload,!guest,guest);
+    if(response.error)throw Error(response.error);
+    return response;
 }
 export async function login(usernameInput,password){
     const result = await request("auth/login",{username:usernameInput,password},false);

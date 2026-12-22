@@ -1,6 +1,16 @@
 import { useState, useRef, useLayoutEffect, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
+export type DayPhase = "sunrise" | "day" | "sunset" | "night";
+
+export function phaseForHour(hour: number): DayPhase {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 5 && h < 8) return "sunrise";
+  if (h >= 8 && h < 17) return "day";
+  if (h >= 17 && h < 19) return "sunset";
+  return "night";
+}
+
 function stored(key: string) {
   try {
     return localStorage.getItem("codekar:" + key);
@@ -9,8 +19,25 @@ function stored(key: string) {
   }
 }
 
+const initialClock = phaseForHour(new Date().getHours());
+const savedOverride = stored("theme");
 let activeTheme: "dark" | "light" =
-  stored("theme") === "light" ? "light" : "dark";
+  savedOverride === "light"
+    ? "light"
+    : savedOverride === "dark"
+      ? "dark"
+      : initialClock === "night"
+        ? "dark"
+        : "light";
+let activePhase: DayPhase =
+  savedOverride === "light"
+    ? initialClock === "night"
+      ? "day"
+      : initialClock
+    : savedOverride === "dark"
+      ? "night"
+      : initialClock;
+
 const listeners = new Set<() => void>();
 
 function subscribeTheme(listener: () => void) {
@@ -22,24 +49,40 @@ export function useActiveTheme() {
   return useSyncExternalStore(subscribeTheme, () => activeTheme);
 }
 
+export function useCityPhase() {
+  return useSyncExternalStore(subscribeTheme, () => activePhase);
+}
+
 export function useTheme() {
   const theme = useActiveTheme();
+  const phase = useCityPhase();
   const [animate, setAnimate] = useState(() => stored("dissolve") !== "false");
   const busy = useRef(false);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.phase = phase;
     try {
-      localStorage.setItem("codekar:theme", theme);
       localStorage.setItem("codekar:dissolve", String(animate));
     } catch {
       /* Preferences still apply to the current tab. */
     }
-  }, [theme, animate]);
+  }, [theme, phase, animate]);
 
   async function toggle(button: HTMLElement) {
     if (busy.current) return;
     const change = () => {
       activeTheme = activeTheme === "light" ? "dark" : "light";
+      activePhase =
+        activeTheme === "dark"
+          ? "night"
+          : phaseForHour(new Date().getHours()) === "night"
+            ? "day"
+            : phaseForHour(new Date().getHours());
+      try {
+        localStorage.setItem("codekar:theme", activeTheme);
+      } catch {
+        /* Keep override for this tab. */
+      }
       listeners.forEach((listener) => listener());
     };
     if (

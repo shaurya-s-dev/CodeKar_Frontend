@@ -180,7 +180,9 @@ export function Room({
       </p>
       <div className="messages max-h-52 overflow-auto" role="log">
         {match.messages.length === 0 && (
-          <p className="empty-chat">No messages yet. Ask for a hint to start.</p>
+          <p className="empty-chat">
+            No messages yet. Ask for a hint to start.
+          </p>
         )}
         {match.messages.map((m, i) => (
           <p key={i}>
@@ -342,7 +344,10 @@ export function Room({
             </div>
 
             <div className="platform-center">
-              <FlipBoard seconds={active ? left : 0} overtime={match.overtime} />
+              <FlipBoard
+                seconds={active ? left : 0}
+                overtime={match.overtime}
+              />
               <small>{active ? "Match clock" : "Finished"}</small>
             </div>
 

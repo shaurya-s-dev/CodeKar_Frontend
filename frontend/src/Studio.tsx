@@ -31,6 +31,12 @@ type Props = {
   api: Archive;
   children: ReactNode;
   submit: (code: string, lang: string, seconds: number) => Promise<string>;
+  runBench?: (code: string) => Promise<{
+    points?: { size: number; ms: number | null; status: string }[];
+    estimate?: string;
+    stopped?: boolean;
+    error?: string;
+  }>;
 };
 
 let styles: Promise<void> | undefined;
@@ -63,9 +69,17 @@ export function Studio({
   api,
   children,
   submit,
+  runBench,
 }: Props) {
   const { slug } = item;
   const [history, tab] = useState(false);
+  const [reviewMode, setReviewMode] = useState(() => {
+    try {
+      return sessionStorage.getItem("codekar:review-slug") === slug;
+    } catch {
+      return false;
+    }
+  });
   const [mobileTab, setMobileTab] = useState<"problem" | "code" | "result">(
     "code",
   );
@@ -73,10 +87,18 @@ export function Studio({
   const [editorPct, setEditorPct] = useState(62);
   const [full, expand] = useState(false);
   const [lang, language] = useState<Language>("JS");
-  const [caseTab, setCaseTab] = useState<"cases" | "custom" | "results">(
-    "cases",
-  );
+  const [caseTab, setCaseTab] = useState<
+    "cases" | "custom" | "results" | "speed"
+  >("cases");
+  const [benchBusy, setBenchBusy] = useState(false);
+  const [benchData, setBenchData] = useState<{
+    points?: { size: number; ms: number | null; status: string }[];
+    estimate?: string;
+    stopped?: boolean;
+    error?: string;
+  } | null>(null);
   const [caseIndex, setCaseIndex] = useState(0);
+  const [selectedSignal, setSelectedSignal] = useState<number | null>(null);
   const [customInput, setCustomInput] = useState("");
   const [busy, pending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -86,6 +108,8 @@ export function Studio({
     output: string;
     expected: string;
     runtimeMs?: number;
+    passedCount?: number;
+    totalCount?: number;
   } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const spent = useRef(0);
@@ -93,7 +117,9 @@ export function Studio({
   const key = draftKey(guest ? "guest" : "account:" + user, slug, lang);
   const initial = () =>
     Object.hasOwn(contracts, slug) ? starter(slug, lang) : "";
-  const [code, set] = useState<string>(() => readDraft(key, initial()));
+  const [code, set] = useState<string>(() =>
+    reviewMode ? initial() : readDraft(key, initial()),
+  );
   const [message, notify] = useState(
     guest
       ? "Preview: code isn't graded here. Drafts stay in this browser."
@@ -106,11 +132,11 @@ export function Studio({
     const nextInitial = Object.hasOwn(contracts, slug)
       ? starter(slug, lang)
       : "";
-    const loaded = readDraft(key, nextInitial);
+    const loaded = reviewMode ? nextInitial : readDraft(key, nextInitial);
     current.current = loaded;
     set(loaded);
     sync.current?.(loaded);
-  }, [key, slug, lang]);
+  }, [key, slug, lang, reviewMode]);
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -171,6 +197,10 @@ export function Studio({
   function edit(s: string) {
     current.current = s;
     set(s);
+    if (reviewMode) {
+      notify("Review mode · Old draft kept safely.");
+      return;
+    }
     notify(
       saveDraft(key, s)
         ? "Draft saved locally."
@@ -217,12 +247,15 @@ export function Studio({
       const runtimeMs = Math.max(1, Math.round(performance.now() - started));
       spent.current = 0;
       const passed = result.toUpperCase().includes("ACCEPTED");
+      const counts = result.match(/(\d+)\s*\/\s*(\d+)/);
       setRunOutcome({
         status: passed ? "pass" : "fail",
         input: activeInput || "—",
         output: result,
         expected: sampleExpected || "All tests pass",
         runtimeMs,
+        passedCount: counts ? Number(counts[1]) : undefined,
+        totalCount: counts ? Number(counts[2]) : undefined,
       });
       notify(result);
     } catch (e) {
@@ -253,6 +286,14 @@ export function Studio({
       const result = await submit(code, lang, spent.current);
       const runtimeMs = Math.max(1, Math.round(performance.now() - started));
       spent.current = 0;
+      if (reviewMode) {
+        setReviewMode(false);
+        try {
+          sessionStorage.removeItem("codekar:review-slug");
+        } catch {
+          /* ignore */
+        }
+      }
       tab(false);
       if (guest) {
         setRunOutcome({
@@ -263,12 +304,15 @@ export function Studio({
         });
       } else {
         const passed = result.toUpperCase().includes("ACCEPTED");
+        const counts = result.match(/(\d+)\s*\/\s*(\d+)/);
         setRunOutcome({
           status: passed ? "pass" : "fail",
           input: sampleInput || "—",
           output: result,
           expected: sampleExpected || "All tests pass",
           runtimeMs,
+          passedCount: counts ? Number(counts[1]) : undefined,
+          totalCount: counts ? Number(counts[2]) : undefined,
         });
       }
       notify(
@@ -378,17 +422,24 @@ export function Studio({
       >
         <article className="panel studio-left">
           <div className="tools compact-tabs">
-            {["Description", "Submissions"].map((t, i) => (
-              <button
-                key={t}
-                type="button"
-                className="action"
-                aria-pressed={history === !!i}
-                onClick={() => tab(!!i)}
-              >
-                {t}
-              </button>
-            ))}
+            {["Description", ...(reviewMode ? [] : ["Submissions"])].map(
+              (t, i) => (
+                <button
+                  key={t}
+                  type="button"
+                  className="action"
+                  aria-pressed={history === !!i}
+                  onClick={() => tab(!!i)}
+                >
+                  {t}
+                </button>
+              ),
+            )}
+            {reviewMode && (
+              <span className="preview-note">
+                Review mode · Submissions &amp; hints hidden until submit
+              </span>
+            )}
           </div>
           <h1 ref={title} tabIndex={-1} id="title">
             {item.title}
@@ -523,6 +574,14 @@ export function Studio({
               >
                 Results
               </button>
+              <button
+                type="button"
+                className="action"
+                aria-pressed={caseTab === "speed"}
+                onClick={() => setCaseTab("speed")}
+              >
+                Speed check
+              </button>
               {guest && (
                 <span className="preview-note">
                   Preview: code isn&apos;t graded here
@@ -569,6 +628,78 @@ export function Studio({
                   onChange={(e) => setCustomInput(e.target.value)}
                 />
               </div>
+            ) : caseTab === "speed" ? (
+              <div className="case-box speed-box">
+                {guest ||
+                document.documentElement.dataset.preview === "true" ? (
+                  <p className="preview-note">
+                    Speed check needs the local judge. No timings are shown in
+                    Guest Mode or the hosted preview.
+                  </p>
+                ) : (
+                  <>
+                    <div className="speed-head">
+                      <button
+                        type="button"
+                        className="action secondary"
+                        disabled={
+                          benchBusy ||
+                          runOutcome?.status !== "pass" ||
+                          !runBench
+                        }
+                        onClick={async () => {
+                          if (!runBench) return;
+                          setBenchBusy(true);
+                          setBenchData(null);
+                          try {
+                            setBenchData(await runBench(code));
+                          } catch (e) {
+                            setBenchData({ error: String(e) });
+                          } finally {
+                            setBenchBusy(false);
+                          }
+                        }}
+                      >
+                        {benchBusy ? "Measuring…" : "Run speed check"}
+                      </button>
+                      {runOutcome?.status !== "pass" && (
+                        <small className="quick-muted">
+                          Pass all tests first to enable Speed check.
+                        </small>
+                      )}
+                      {benchData?.estimate && (
+                        <span className="runtime-pill">
+                          {benchData.estimate}
+                        </span>
+                      )}
+                    </div>
+                    {benchData?.error && <p role="alert">{benchData.error}</p>}
+                    {benchData?.points && benchData.points.length > 0 && (
+                      <div className="speed-grid">
+                        <SpeedChart points={benchData.points} />
+                        <table className="speed-table">
+                          <thead>
+                            <tr>
+                              <th>Size</th>
+                              <th>Median (ms)</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {benchData.points.map((pt) => (
+                              <tr key={pt.size}>
+                                <td>{pt.size.toLocaleString()}</td>
+                                <td>{pt.ms === null ? "—" : pt.ms}</td>
+                                <td>{pt.status}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             ) : (
               <div className="case-box">
                 {runOutcome && (
@@ -590,6 +721,104 @@ export function Studio({
                 <p id="result" role="status">
                   {message}
                 </p>
+                {guest && (
+                  <div
+                    className="signal-track guest"
+                    aria-label="Preview signals: code is not graded in Guest Mode"
+                  >
+                    <div className="signal-lamps">
+                      {[0, 1, 2, 3].map((i) => (
+                        <span
+                          key={i}
+                          className="signal-lamp grey"
+                          title={`Case ${i + 1}: ungraded preview`}
+                        />
+                      ))}
+                    </div>
+                    <span className="preview-note">
+                      Preview: code isn&apos;t graded here
+                    </span>
+                  </div>
+                )}
+                {!guest &&
+                  runOutcome?.totalCount !== undefined &&
+                  runOutcome.totalCount > 0 && (
+                    <div
+                      className="signal-track"
+                      aria-label={`Test signals: ${runOutcome.passedCount ?? 0} of ${runOutcome.totalCount} passed`}
+                    >
+                      <span className="signal-train" aria-hidden="true">
+                        <svg viewBox="0 0 24 12" fill="none">
+                          <rect
+                            x="2"
+                            y="2"
+                            width="18"
+                            height="7"
+                            rx="1"
+                            fill="currentColor"
+                          />
+                          <rect
+                            x="19"
+                            y="5"
+                            width="3"
+                            height="3"
+                            fill="var(--signal)"
+                          />
+                        </svg>
+                      </span>
+                      <div className="signal-lamps">
+                        {Array.from(
+                          { length: runOutcome.totalCount },
+                          (_, i) => {
+                            const ok = i < (runOutcome.passedCount ?? 0);
+                            return (
+                              <button
+                                key={i}
+                                type="button"
+                                className={
+                                  ok ? "signal-lamp pass" : "signal-lamp fail"
+                                }
+                                aria-pressed={selectedSignal === i}
+                                aria-label={
+                                  ok
+                                    ? `Test ${i + 1}: passed`
+                                    : `Test ${i + 1}: failed. Click for details`
+                                }
+                                title={
+                                  ok
+                                    ? `Test ${i + 1}: passed`
+                                    : `Test ${i + 1}: failed`
+                                }
+                                onClick={() =>
+                                  setSelectedSignal((prev) =>
+                                    prev === i ? null : i,
+                                  )
+                                }
+                              />
+                            );
+                          },
+                        )}
+                      </div>
+                    </div>
+                  )}
+                {!guest && selectedSignal !== null && runOutcome && (
+                  <div className="case-grid signal-detail">
+                    <div>
+                      <span className="kicker">
+                        Test {selectedSignal + 1} · Input
+                      </span>
+                      <pre>{runOutcome.input}</pre>
+                    </div>
+                    <div>
+                      <span className="kicker">Your output</span>
+                      <pre>{runOutcome.output}</pre>
+                    </div>
+                    <div>
+                      <span className="kicker">Expected</span>
+                      <pre>{runOutcome.expected}</pre>
+                    </div>
+                  </div>
+                )}
                 {runOutcome && (
                   <div className="case-grid">
                     <div>
@@ -782,5 +1011,51 @@ function Code({
         onChange={(e) => edit(e.target.value)}
       />
     </>
+  );
+}
+
+function SpeedChart({
+  points,
+}: {
+  points: { size: number; ms: number | null; status: string }[];
+}) {
+  const valid = points.filter((p) => p.ms !== null) as {
+    size: number;
+    ms: number;
+    status: string;
+  }[];
+  if (!valid.length) return null;
+  const maxMs = Math.max(1, ...valid.map((p) => p.ms));
+  const maxSize = Math.max(1, ...points.map((p) => p.size));
+  const W = 280,
+    H = 120,
+    P = 18;
+  const xy = (size: number, ms: number) => [
+    P + (size / maxSize) * (W - P * 2),
+    H - P - (ms / maxMs) * (H - P * 2),
+  ];
+  const poly = valid.map((p) => xy(p.size, p.ms).join(",")).join(" ");
+  return (
+    <svg
+      className="speed-chart"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label="Input size vs median runtime in milliseconds"
+    >
+      <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke="var(--border)" />
+      <line x1={P} y1={P} x2={P} y2={H - P} stroke="var(--border)" />
+      <polyline
+        fill="none"
+        stroke="var(--signal)"
+        strokeWidth="2.5"
+        points={poly}
+      />
+      {valid.map((p) => {
+        const [x, y] = xy(p.size, p.ms);
+        return (
+          <circle key={p.size} cx={x} cy={y} r="3.5" fill="var(--peach)" />
+        );
+      })}
+    </svg>
   );
 }

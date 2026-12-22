@@ -1,6 +1,7 @@
 import {randomBytes} from "node:crypto";
 import {bank} from "./cases.mjs";
 import {grade} from "./judge.mjs";
+import {bench} from "./bench.mjs";
 
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync} from "node:fs";
 import {homedir} from "node:os";
@@ -131,6 +132,11 @@ export function handle(id,q,now=Date.now()){
     m.messages.push({from:name(id),text:q.text.trim(),help:q.help===true});
     m.messages=m.messages.slice(-60);
     return view(room,id,now);
+  }
+  if(q.action==="bench"){
+    check(slugs.includes(q.slug),"Invalid problem.");
+    check(typeof q.code==="string"&&q.code.trim()&&q.code.length<=50000,"Invalid solution.");
+    return bench(q.slug,q.code);
   }
   check(q.action==="attempt" && slugs.includes(q.slug),"Invalid problem.");
   if(room)check(match&&!match.finished&&match.slug===q.slug&&q.round===room.rounds.length-1,"This round has ended.");

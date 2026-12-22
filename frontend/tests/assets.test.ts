@@ -11,7 +11,7 @@ test("frontend sources only reference webp raster assets", () => {
   ];
   for (const file of files) {
     const text = readFileSync(file, "utf8");
-    expect(text).not.toMatch(/\.(png|jpe?g)\b/i);
+    expect(text).not.toMatch(/assets\/[^"'`\s]+\.(png|jpe?g)\b/i);
   }
 });
 

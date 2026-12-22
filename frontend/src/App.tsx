@@ -10,6 +10,7 @@ import { Guide } from "./Guide";
 import { Hero, Account } from "./Entry";
 import { Navbar } from "./Navbar";
 import { Fireworks } from "./Fireworks";
+import { TrainDoors } from "./TrainDoors";
 import { PageHeader } from "./PageHeader";
 import { Practice, type Problem } from "./Practice";
 import { Studio } from "./Studio";
@@ -26,6 +27,11 @@ import {
   type RoomRequest,
 } from "./types";
 import { parseHash, type Route } from "./router";
+import {
+  readRevisionQueue,
+  writeRevisionQueue,
+  recordReviewResult,
+} from "./revision";
 import * as server from "../js/api.js";
 import * as guest from "../js/guest.js";
 import { contracts } from "../js/contracts.js";
@@ -174,6 +180,7 @@ function App() {
         )}
       </main>
       <Fireworks trigger={celebrate} paused={paused} />
+      <TrainDoors route={route} label={titles[page] ?? "Practice"} />
     </>
   );
 }
@@ -327,6 +334,13 @@ function Workspace({
           : "Saved in guest history · Code was not graded.";
       }
       if (result.verdict === "ACCEPTED") onCelebrate();
+      const userKey = "account:" + api.username;
+      const updatedQueue = recordReviewResult(
+        readRevisionQueue(userKey),
+        slug,
+        result.verdict === "ACCEPTED",
+      );
+      writeRevisionQueue(userKey, updatedQueue);
       return (
         result.verdict.replaceAll("_", " ") +
         " · " +
@@ -382,6 +396,9 @@ function Workspace({
           guest={sample}
           user={api.username}
           submit={submit}
+          runBench={(code) =>
+            api.arena({ action: "bench", slug: item.slug, code }, "")
+          }
         >
           {room && match?.slug === item.slug && (
             <Room room={room} compact {...roomProps} />
@@ -396,6 +413,7 @@ function Workspace({
         <Practice
           guest={sample}
           ready={!!stats}
+          user={api.username}
           rows={catalog.map((p) => {
             const attempts = stats?.attempts.filter((a) => a.slug === p.slug);
             return {

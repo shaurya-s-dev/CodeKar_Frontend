@@ -94,3 +94,4 @@ def run(directory,sid,cmd,timeout,compile=False):
         limits.Close()
         kernel.DeleteProcThreadAttributeList(attrs)
         for fd in (null,read,write):os.close(fd)
+

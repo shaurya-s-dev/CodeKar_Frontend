@@ -6,22 +6,28 @@ import {bank} from "./cases.mjs";
 function source(slug,lang,code,tests){
   if(lang==="PYTHON")return "import json as _json\n"+code+"\nfor _args in "+JSON.stringify(tests.map(t=>t[0])).replaceAll("null","None")+":\n    print(_json.dumps(solve(*_args)))\n";
   const java=lang==="JAVA", c=lang==="C";
-  const tree=slug==="tree-depth";
+  const tree=slug==="tree-depth"||slug==="tree-sum"||slug==="tree-max";
+  const list=slug==="list-sum"||slug==="list-middle";
   function node(v){
     if(!v)return java?"null":c?"NULL":"nullptr";
     const args=[v[0],node(v[1]),node(v[2])].join(",");
     return java?"new Node("+args+")":(c?"&(Node)":"new Node")+"{"+args+"}";
   }
+  function listNode(v){
+    if(!v)return java?"null":c?"NULL":"nullptr";
+    const args=[v[0],listNode(v[1])].join(",");
+    return java?"new ListNode("+args+")":(c?"&(ListNode)":"new ListNode")+"{"+args+"}";
+  }
   const calls=tests.map(([args,expected])=>{
     let declarations="";
     const params=args.map((a,i)=>{
       if(tree)return node(a);
+      if(list)return listNode(a);
       if(!Array.isArray(a))return JSON.stringify(a);
-      const edges=slug==="path-exists";
       const value=JSON.stringify(a).replaceAll("[","{").replaceAll("]","}");
-      if(java)return (edges?"new int[][]":"new int[]")+value;
+      if(java)return "new int[]"+value;
       if(!c)return value;
-      declarations+="int a"+i+"[]"+(edges?"[2]":"")+"="+(a.length?value:"{{0,0}}")+"; ";
+      declarations+="int a"+i+"[]="+(a.length?value:"{0}")+"; ";
       return "a"+i+","+a.length;
     }).join(",");
     const expr=(java?"Solution.":"")+"solve("+params+")";
@@ -34,9 +40,15 @@ function source(slug,lang,code,tests){
       typeof expected==="string"?"puts(r"+(c?"":".c_str()")+");":'printf("%d\\n",r);';
     return "{"+declarations+(c?(array?"int*":typeof expected==="string"?"char*":"int"):"auto")+" r="+expr+";"+print+"}";
   }).join("\n");
-  if(java)return code+"\n"+(tree?"class Node{int val;Node left,right;Node(int v,Node l,Node r){val=v;left=l;right=r;}}":"")+
-    "\nclass Main{public static void main(String[] args){"+calls+"}}";
-  return "#include <stdio.h>\n"+(tree?"typedef struct Node {int val;struct Node *left,*right;} Node;\n":"")+code+"\nint main(void){"+calls+"return 0;}";
+  if(java){
+    const body=/\bclass\s+Solution\b/.test(code)?code:"class Solution {\n"+code+"\n}";
+    return "import java.util.*;\n"+body+"\n"+(tree?"class Node{int val;Node left,right;Node(int v,Node l,Node r){val=v;left=l;right=r;}}":"")+(list?"class ListNode{int val;ListNode next;ListNode(int v,ListNode n){val=v;next=n;}}":"")+
+      "\nclass Main{public static void main(String[] args){"+calls+"}}";
+  }
+  const preamble=c
+    ?"#include <stdio.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <string.h>\n"
+    :"#include <stdio.h>\n#include <algorithm>\n#include <vector>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n";
+  return preamble+(tree?"typedef struct Node {int val;struct Node *left,*right;} Node;\n":"")+(list?"typedef struct ListNode {int val;struct ListNode *next;} ListNode;\n":"")+code+"\nint main(void){"+calls+"return 0;}";
 }
 export function nativeGrade(slug,lang,code){
   const tests=bank[slug][2],total=tests.length;

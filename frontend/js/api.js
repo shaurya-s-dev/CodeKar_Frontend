@@ -78,10 +78,11 @@ export async function arena(payload,guest){
     if(response.error)throw Error(response.error);
     return response;
 }
-export async function login(usernameInput,password){
+export async function login(usernameInput,password,active=()=>true){
     const result = await request("auth/login",{username:usernameInput,password},false);
     if(typeof result?.token !== "string" || typeof result.username !== "string" || !result.username)
         throw Error("Incomplete login response.");
+    if(!active())return;
     const end = expiration(result.token);
     clearSession();
     expiresAt = end;

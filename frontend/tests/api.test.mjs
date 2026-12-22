@@ -87,3 +87,10 @@ test("submits the expected JSON and only reports success after a 201", async () 
     globalThis.fetch = async () => {throw Error("offline");};
     await assert.rejects(api.submit("two-sum","C","sample"),/Check My submissions/);
 });
+
+test("navigating away during login ignores the late response", async () => {
+    const payload = Buffer.from(JSON.stringify({exp: Math.floor(Date.now()/1000)+600})).toString("base64url");
+    globalThis.fetch = async () => Response.json({username:"late",token:"fixture."+payload+".test"});
+    await api.login("late","fixture",()=>false);
+    assert.equal(api.username,"");
+});

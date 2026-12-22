@@ -57,3 +57,14 @@ test("periodic heats group players by series and prevent duplicate seats",()=>{
   assert.equal(enter("s","weekly").rounds[0].length,2);
   assert.notEqual(enter("t","weekly").code,weekly.code);
 });
+
+test("hint tickets punch only on rival reply, disable at 0, and break ties",()=>{
+  const act=setup(2);
+  act(0,"chat",{round:0,text:"Hint?",help:true});
+  assert.deepEqual(act(0).rounds[0][0].tickets,[3,3]);
+  assert.deepEqual(act(0).rounds[0][0].pendingHint,[true,false]);
+  act(1,"chat",{round:0,text:"Try a map.",help:false});
+  assert.deepEqual(act(0).rounds[0][0].tickets,[2,3]);
+  assert.deepEqual(act(0).rounds[0][0].pendingHint,[false,false]);
+  assert.equal(act(0,"state",{},300001).champion,"1");
+});

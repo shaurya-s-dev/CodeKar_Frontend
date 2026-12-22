@@ -26,7 +26,7 @@ function start(room,players,now){
   const slug=slugs[(slugs.indexOf(room.slug)+room.rounds.length)%slugs.length];
   const matches=[];
   for(let i=0;i<players.length;i+=2){
-    matches.push({slug,players:players.slice(i,i+2),scores:[0,0],tries:[0,0],end:now+room.duration,
+    matches.push({slug,players:players.slice(i,i+2),scores:[0,0],tries:[0,0],tickets:[3,3],pendingHint:[false,false],end:now+room.duration,
       messages:[],winner:null,finished:false});
   }
   room.rounds.push(matches);
@@ -38,6 +38,7 @@ function advance(room,now){
     if(m.finished || now<m.end)continue;
     m.finished=true;
     if(m.scores[0]!==m.scores[1])m.winner=m.players[Number(m.scores[1]>m.scores[0])];
+    else if(m.tickets && m.tickets[0]!==m.tickets[1])m.winner=m.players[Number(m.tickets[1]>m.tickets[0])];
     else if(room.size>2){
       // No arbitrary advancement in the bracket.
       m.finished=false;
@@ -58,7 +59,7 @@ function advance(room,now){
 function view(room,id,now){
   const rounds=room.rounds.map(round=>round.map(m=>({
     players:m.players.map(name),winner:m.winner&&name(m.winner),finished:m.finished,
-    scores:m.scores,tries:m.tries,slug:m.slug,end:m.end,overtime:m.overtime,
+    scores:m.scores,tries:m.tries,tickets:m.tickets||[3,3],pendingHint:m.pendingHint||[false,false],slug:m.slug,end:m.end,overtime:m.overtime,
     seat:m.players.indexOf(id),messages:m.players.includes(id)?m.messages:[]
   })));
   return {code:room.code,size:room.size,players:room.players.map(name),slug:room.slug,
@@ -118,6 +119,15 @@ export function handle(id,q,now=Date.now()){
   if(q.action==="chat"){
     const m=room.rounds[q.round]?.find(m=>m.players.includes(id));
     check(m && typeof q.text==="string" && q.text.trim() && q.text.length<=320,"Write a message of up to 320 characters.");
+    const seat=m.players.indexOf(id),rival=1-seat;
+    m.tickets??=[3,3];m.pendingHint??=[false,false];
+    if(q.help===true){
+      check(m.tickets[seat]>0,"No hint tickets left.");
+      m.pendingHint[seat]=true;
+    }else if(m.pendingHint[rival]){
+      m.tickets[rival]=Math.max(0,m.tickets[rival]-1);
+      m.pendingHint[rival]=false;
+    }
     m.messages.push({from:name(id),text:q.text.trim(),help:q.help===true});
     m.messages=m.messages.slice(-60);
     return view(room,id,now);

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { community, recordRoom, rankIndex, month, recap } from "../src/dojo";
 test("ranks require distinct solves and Sensei needs five opponents", () => {
   expect(
@@ -57,4 +57,15 @@ test("duplicate room updates count one win and one person per account", () => {
     helps: { "2026-03": ["friend"] },
   });
   expect(community("friend", false)).toEqual({ wins: {}, helps: {} });
+});
+test("malformed local battle history cannot break the monthly recap", () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () =>
+      JSON.stringify({ wins: { x: {} }, helps: { "2026-12": [{}] } }),
+  });
+  try {
+    expect(community("broken", false)).toEqual({ wins: {}, helps: {} });
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

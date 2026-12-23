@@ -29,7 +29,7 @@ import {
   type RoomData,
   type RoomRequest,
 } from "./types";
-import { parseHash, type Route } from "./router";
+import { stationFor, parseHash, type Route } from "./router";
 import {
   readRevisionQueue,
   writeRevisionQueue,
@@ -59,7 +59,11 @@ const titles: Record<string, string> = {
 };
 function App() {
   const route = useSyncExternalStore(subscribe, getRoute);
-  const page = route.startsWith("problem/") ? "studio" : route;
+  const page = route.startsWith("problem/")
+    ? "studio"
+    : stationFor(route)
+      ? "metro"
+      : route;
   const [paused, pause] = useState(false);
   const [celebrate, setCelebrate] = useState(0);
   const motion = { paused, toggle: () => pause((v) => !v) };
@@ -108,7 +112,7 @@ function App() {
     if (clear) {
       if (
         !confirm(
-          "Delete your saved drafts, bookmarks and revision queue in this browser and sign out?",
+          "Delete your drafts, bookmarks, review schedule and local battle records in this browser and sign out?",
         )
       )
         return;
@@ -158,7 +162,13 @@ function App() {
           onLogout: logout,
         }}
       />
-      <main ref={main} id="main" tabIndex={-1}>
+      <main
+        data-inner={privatePage}
+        data-paused={paused}
+        ref={main}
+        id="main"
+        tabIndex={-1}
+      >
         {warning && (
           <p id="expiry" role="status">
             Session ending soon. Drafts stay on this device.
@@ -201,7 +211,9 @@ function App() {
         )}
       </main>
       <Fireworks trigger={celebrate} paused={paused} />
-      <TrainDoors route={route} label={titles[page] ?? "Practice"} />
+      {!paused && (
+        <TrainDoors route={route} label={titles[page] ?? "Practice"} />
+      )}
     </>
   );
 }
@@ -327,6 +339,7 @@ function Workspace({
   const match = room?.rounds.at(-1)?.find((m) => m.seat >= 0);
   async function submit(code: string, language: string, seconds: number) {
     const slug = route.slice(8);
+    const owner = api.username;
     const playing = room && match && !match.finished && match.slug === slug;
     if (Object.hasOwn(contracts, slug) && (grading.current || playing)) {
       const result = await api.arena(
@@ -347,7 +360,7 @@ function Workspace({
       if (playing) {
         try {
           const next = await request({ action: "state", room: room.code });
-          if (!sample) recordRoom(api.username, room, next);
+          if (!sample) recordRoom(owner, room, next);
           setRoom((prev) =>
             prev?.code === next.code && prev.now <= next.now ? next : prev,
           );
@@ -356,6 +369,8 @@ function Workspace({
           status("Waiting for a room update…");
         }
       }
+      if (!alive.current || owner !== api.username)
+        throw Error("Session ended.");
       if (sample) {
         return {
           message: playing
@@ -454,6 +469,7 @@ function Workspace({
           )}
         </div>
         <Library
+          station={stationFor(route)}
           guest={sample}
           ready={!!stats}
           user={api.username}

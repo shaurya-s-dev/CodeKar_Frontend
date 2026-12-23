@@ -68,7 +68,7 @@ export function Lobby({
       <p>
         {tournament
           ? "Run a four- or eight-player bracket. Each round brings a new problem."
-          : "Same problem. Same clock. Ask your opponent for a hint whenever you need one."}
+          : "Start with three hint tickets. A reply to your request spends one ticket. Compare approaches in chat after the round."}
       </p>
       {!tournament && (
         <ol className="how-steps" aria-label="How it works">
@@ -202,13 +202,17 @@ export function Lobby({
           <article className="panel">
             <h2>Match rules</h2>
             <p>
-              {stats.sample
-                ? "Save an attempt to preview a win. No code is graded."
-                : "Any of the five languages. First full pass wins."}{" "}
-              At timeout the most tests passed wins. Ties{" "}
-              {tournament
-                ? "extend the round by two minutes."
-                : "end in a draw."}
+              {stats.sample ? (
+                "Save an attempt before time runs out to preview a win. The simulation does not grade code. If the clock expires, your opponent wins."
+              ) : (
+                <>
+                  The first complete pass wins. At timeout, the most tests
+                  passed wins, then the most remaining hint tickets.{" "}
+                  {tournament
+                    ? "A complete tie adds two minutes."
+                    : "A complete tie ends in a draw."}
+                </>
+              )}
             </p>
           </article>
         </div>

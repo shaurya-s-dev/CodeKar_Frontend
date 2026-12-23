@@ -6,7 +6,7 @@ const preview = document.documentElement.dataset.preview === "true";
 export function Hero({ motion }: { motion: Motion }) {
   return (
     <section className={motion.paused ? "hero still" : "hero"}>
-      {<Scene home {...motion} />}
+      <Scene home {...motion} />
       <div className="hero-content">
         <div className="hero-badge">
           <span aria-hidden="true"></span>

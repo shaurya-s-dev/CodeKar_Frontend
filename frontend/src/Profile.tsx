@@ -84,7 +84,7 @@ export function Profile({ stats, catalog }: Overview) {
     ? `Sample rank: #${rankIndex >= 0 ? rankIndex + 1 : "—"}`
     : rankIndex >= 0
       ? `Rank #${rankIndex + 1}`
-      : "Sample rank: Unranked";
+      : "Outside the current standings";
   const displayName = name.trim() || "Guest";
 
   const awards: [string, string, string, number | boolean][] = [

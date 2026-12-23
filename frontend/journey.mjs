@@ -15,7 +15,13 @@ try {
     page.on("request", (r) => {
       if (r.url().includes("/api/")) errors.push(r.url());
     });
+    await page.goto("http://127.0.0.1:8094/#home");
+    await page.locator('.metro-chips a[href="#metro/trees"]').click();
+    await expect(page.locator(".metro-grid section[aria-live] h2")).toHaveText(
+      "Trees",
+    );
     await page.goto("http://127.0.0.1:8094/#problems");
+    await expect(page.getByText("Suggested starting point")).toBeVisible();
     await page.locator('a[href="#metro"]').click();
     await page.locator(".rail button").filter({ hasText: "Strings" }).click();
     await page
@@ -46,6 +52,16 @@ try {
       .fill("two sum");
     await page.keyboard.press("Enter");
     await expect(page.locator("#title")).toHaveText("Two Sum");
+    await page.goto("http://127.0.0.1:8094/#problems");
+    await expect(
+      page.getByRole("button", {
+        name: /Continue where you left off.*Two Sum/,
+      }),
+    ).toBeVisible();
+    await page.goto("http://127.0.0.1:8094/#history");
+    await page.getByLabel("Find problem").fill("no such item");
+    await page.getByText("Clear filters", { exact: true }).click();
+    await expect(page.locator("#records tbody tr").first()).toBeVisible();
     expect(errors).toEqual([]);
     console.log(width, "passed");
   }

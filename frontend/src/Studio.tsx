@@ -11,6 +11,7 @@ import { Duck } from "./Duck";
 import { CodeEditor } from "./CodeEditor";
 import { Results } from "./Results";
 import { SpeedCheck } from "./SpeedCheck";
+import { personalKey, saveDraft } from "./drafts";
 import { useDraft } from "./useDraft";
 import { useExecution, type Submit, type Contract } from "./useExecution";
 import { contracts } from "../js/contracts.js";
@@ -48,7 +49,11 @@ export function Studio({
 }: Props) {
   const { slug } = item;
   const [history, tab] = useState(false);
-  const draft = useDraft(guest ? "guest" : "account:" + user, slug);
+  const owner = guest ? "guest" : "account:" + user;
+  useEffect(() => {
+    saveDraft(personalKey(owner, "last"), slug);
+  }, [owner, slug]);
+  const draft = useDraft(owner, slug);
   const { lang, code, current, reviewMode, initial, notify, message } = draft;
   const [mobileTab, setMobileTab] = useState<"problem" | "code" | "result">(
     "code",

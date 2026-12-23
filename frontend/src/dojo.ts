@@ -27,12 +27,23 @@ function activity(owner: string): Activity {
     const data = JSON.parse(
       readDraft(personalKey("account:" + owner, "dojo"), "null"),
     );
+    const validMonth = (s: unknown) =>
+      typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
     if (
       data &&
       typeof data.wins === "object" &&
       data.wins &&
+      !Array.isArray(data.wins) &&
+      Object.values(data.wins).every(validMonth) &&
       data.helps &&
-      Object.values(data.helps).every(Array.isArray)
+      typeof data.helps === "object" &&
+      !Array.isArray(data.helps) &&
+      Object.entries(data.helps).every(
+        ([key, names]) =>
+          validMonth(key) &&
+          Array.isArray(names) &&
+          names.every((n) => typeof n === "string"),
+      )
     )
       return data;
   } catch {

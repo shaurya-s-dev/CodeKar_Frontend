@@ -299,3 +299,227 @@ body:has(.studio-bar[data-zen="true"]) .shell,
 .ck-dialog .action:not(.primary) {
   background: var(--card);
 }
+#main[data-inner="true"] {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100dvh - 80px);
+  background:
+    radial-gradient(
+      ellipse 56% 320px at 90% 0%,
+      color-mix(in srgb, var(--signal) 7%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 55% 450px at 5% 0%,
+      color-mix(in srgb, #5b93ac 10%, transparent),
+      transparent
+    );
+}
+#main[data-inner="true"]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: 340px;
+  z-index: -1;
+  --wave: color-mix(in srgb, var(--mute) 12%, transparent);
+  --fan: repeating-radial-gradient(
+    circle at 50% 100%,
+    transparent 0 5px,
+    var(--wave) 5.5px 6px,
+    transparent 6.5px 8px
+  );
+  background:
+    var(--fan) 0 0/64px 32px,
+    var(--fan) 32px 16px/64px 32px;
+  mask-image: radial-gradient(ellipse 56% 100% at 100% 0%, black, transparent);
+}
+#main[data-inner="true"]:has(#studio)::before {
+  display: none;
+}
+#main[data-inner="true"] > .page:not(#studio) {
+  padding-block: clamp(26px, 3.5vw, 48px) 64px;
+}
+.page-heading h1,
+.profileBanner h1 {
+  font-family: Bricolage, sans-serif;
+  font-weight: 650;
+  font-size: clamp(32px, 3.6vw, 46px);
+}
+#main[data-inner="true"] .page-heading .kicker {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin-bottom: 9px;
+}
+#main[data-inner="true"]
+  :is(.panel, .quick-card, .metrics > div, #records, .how-steps li) {
+  box-shadow: 0 4px 12px #07122508;
+}
+#history #records {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: clamp(10px, 2vw, 22px);
+}
+#history #records input {
+  flex: 1 1 240px;
+}
+#history #records thead {
+  background: var(--card);
+  font: 600 12px var(--mono);
+  color: var(--mute);
+}
+#history #records tbody button {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  color: var(--primary-color);
+  text-align: left;
+}
+#history #records tr:hover {
+  background: color-mix(in srgb, var(--mute) 5%, transparent);
+}
+#extra .grid > .panel + .panel {
+  margin-top: 0;
+}
+#extra .metrics > div {
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+}
+#extra .metrics > div::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30%;
+  height: 2px;
+  background: var(--mute);
+  opacity: 0.42;
+}
+#extra .metrics > div:first-child::after {
+  background: var(--signal);
+  opacity: 1;
+}
+#metro .metro-grid h2:not(.rail h2) {
+  font-size: 26px;
+  line-height: 1.3;
+}
+#metro .station-link {
+  color: var(--ink);
+  padding: 13px 0;
+}
+#metro .station-link:hover {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+#library .quick-card {
+  padding: 16px;
+  gap: 7px;
+}
+#library .revision-card {
+  cursor: default;
+}
+#library .practice-main {
+  background: var(--surface);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+#library .practice-row:hover {
+  background: var(--card);
+}
+.guide .playbook ol {
+  margin-bottom: 0;
+}
+.playbook li {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.playbook li small {
+  position: absolute;
+  top: 28px;
+  right: 24px;
+  font: 13px var(--mono);
+  color: var(--mute);
+}
+.playbook li a {
+  margin-top: auto;
+  font-weight: 600;
+}
+.guide details {
+  padding: 16px 0;
+}
+.guide details summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.guide details summary::after {
+  content: "+";
+  font: 22px var(--mono);
+  color: var(--primary-color);
+}
+.guide details[open] summary::after {
+  content: "−";
+}
+@media (max-width: 760px) {
+  .practice-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #library .practice-main {
+    padding: 8px;
+  }
+  #library .practice-quick {
+    grid-template-columns: 1fr 1fr;
+  }
+  #library .practice-quick .revision-card,
+  #library .random-btn {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  #library .quick-card {
+    min-width: 0;
+    padding: 12px;
+  }
+  .guide .playbook li {
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #main[data-paused="false"]
+    :is(
+      .practice-quick,
+      .metro-grid,
+      .how-steps,
+      .metrics,
+      #history #records,
+      .playbook.seen li,
+      details[open] p
+    ) {
+    animation: arrive 0.32s ease-out backwards;
+  }
+  #main[data-paused="false"] .playbook.seen li:nth-child(2) {
+    animation-delay: 0.09s;
+  }
+  #main[data-paused="false"] .playbook.seen li:nth-child(3) {
+    animation-delay: 0.18s;
+  }
+  #main[data-paused="false"] :is(.station-link, .rail i, .metro-chips a) {
+    transition:
+      transform 0.2s,
+      border-color 0.2s;
+  }
+  #main[data-paused="false"] .station-link:hover {
+    transform: translateX(4px);
+  }
+  #main[data-paused="false"] :is(.rail button:hover i, .metro-chips a:hover) {
+    transform: translateY(-2px);
+  }
+}
+#main[data-paused="true"]
+  :is(.page-heading, .profileBanner, #split, #library, #history, .auth-card) {
+  animation: none;
+}

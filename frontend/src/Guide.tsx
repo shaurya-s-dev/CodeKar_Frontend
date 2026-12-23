@@ -180,7 +180,7 @@ export function Guide({ paused }: { paused: boolean }) {
 
           <div className="story-cta">
             <a className="action primary" href="#battles">
-              Try a sample battle →
+              Explore battles →
             </a>
             <a className="action secondary" href="#tournaments">
               Explore tournaments
@@ -189,12 +189,11 @@ export function Guide({ paused }: { paused: boolean }) {
         </section>
 
         <section className="metro-section">
-          <div className="kicker">25 original problems</div>
+          <div className="kicker">CodeKar Metro</div>
           <h2>Topics on the practice line</h2>
           <p>
-            Follow the metro line from fundamentals to dynamic programming.
-            Every problem includes examples, constraints, and five-language
-            starters.
+            Choose a topic below to open its station. Each stop includes a
+            technique to try, practice problems and your progress.
           </p>
           <div className="metro-wrap">
             <svg
@@ -240,12 +239,51 @@ export function Guide({ paused }: { paused: boolean }) {
           <ul className="metro-chips" aria-label="Problem topics">
             {stations.map((s) => (
               <li key={s.name}>
-                <a href="#problems">{s.name}</a>
+                <a href={"#metro/" + s.name.toLowerCase().replaceAll(" ", "-")}>
+                  {s.name}
+                </a>
               </li>
             ))}
           </ul>
         </section>
 
+        <section className="playbook">
+          <div className="kicker">Practice plan</div>
+          <h2>Got 20 minutes?</h2>
+          <p>
+            One problem, three passes. Start with Two Sum and see how much you
+            can explain before you touch the keyboard.
+          </p>
+          <ol>
+            <li>
+              <small>03 min</small>
+              <h3>Trace a pair</h3>
+              <p>
+                For [2, 7, 11, 15] and a target of 9, which two indices would
+                you return? Why indices instead of values?
+              </p>
+              <a href="#problem/two-sum">Open Two Sum →</a>
+            </li>
+            <li>
+              <small>12 min</small>
+              <h3>Build and test</h3>
+              <p>
+                Start with a loop. Try [3, 3] with a target of 6. Can you avoid
+                using the same index twice?
+              </p>
+              <a href="#metro/hashing">Study hashing →</a>
+            </li>
+            <li>
+              <small>05 min</small>
+              <h3>Explain the trade</h3>
+              <p>
+                Compare checking every pair with storing earlier values in a
+                map. Where did the extra memory save time?
+              </p>
+              <a href="#history">Review attempts →</a>
+            </li>
+          </ol>
+        </section>
         <section>
           <h2>FAQ</h2>
           {[
@@ -255,11 +293,23 @@ export function Guide({ paused }: { paused: boolean }) {
             ],
             [
               "Which languages can I use?",
-              "C, C++, Java, Python and JavaScript.",
+              "Write in C, C++, Java, Python or JavaScript. Run checks a JavaScript example or custom input in this browser. Full grading needs a connected judge.",
             ],
             [
               "Is code really judged?",
               "Local accounts can run supported problems against test cases. Guest battles are simulated and guest attempts are ungraded.",
+            ],
+            [
+              "What gets saved on this device?",
+              "Drafts stay in this browser by problem and language. Guest attempts disappear on refresh. Download code you want to keep, especially on a shared computer.",
+            ],
+            [
+              "How do I review a problem?",
+              "After an accepted solution, the review queue schedules another try in three days. Passing due reviews moves the interval to seven days, then thirty. Guest mode shows a sample queue.",
+            ],
+            [
+              "What can I share?",
+              "Open Progress and choose a month in Wrapped. Download a portrait PNG with your stats. Guest images are labelled as samples.",
             ],
           ].map(([q, a]) => (
             <details key={q}>
@@ -281,6 +331,8 @@ export function Guide({ paused }: { paused: boolean }) {
             <img width="32" height="32" alt="" src="assets/byte.svg" /> CodeKar
           </a>
           <a href="#problems">Practice</a>
+          <a href="#metro">Metro</a>
+          <a href="#dashboard">Progress</a>
           <a href="#history">Submissions</a>
           <a
             href="#home"

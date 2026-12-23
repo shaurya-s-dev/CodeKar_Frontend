@@ -29,6 +29,14 @@ export function revisionStorageKey(userKey: string): string {
   return "codekar:revision:" + userKey;
 }
 
+export function validDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false;
+  const date = new Date(value + "T00:00:00Z");
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
+  );
+}
 export function readRevisionQueue(userKey: string): RevisionMap {
   try {
     const raw = localStorage.getItem(revisionStorageKey(userKey));
@@ -43,9 +51,9 @@ export function readRevisionQueue(userKey: string): RevisionMap {
       const e = val as Partial<RevisionEntry>;
       if (
         (e.stage === 0 || e.stage === 1 || e.stage === 2 || e.stage === 3) &&
-        typeof e.dueDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(e.dueDate) &&
-        typeof e.lastReviewed === "string"
+        /^[a-z0-9-]{1,220}$/i.test(slug) &&
+        validDay(e.dueDate) &&
+        validDay(e.lastReviewed)
       ) {
         clean[slug] = {
           slug,
@@ -76,83 +84,17 @@ export function recordReviewResult(
   passed: boolean,
   today: string = toDateKey(),
 ): RevisionMap {
-  const current = map[slug];
-
-  // First time solving this problem
-  if (!current) {
-    if (!passed) return map;
-    return {
-      ...map,
-      [slug]: {
-        slug,
-        stage: 0,
-        dueDate: addDays(today, INTERVALS[0]),
-        lastReviewed: today,
-      },
-    };
-  }
-
-  // Already mastered: leave unchanged unless it's explicitly failed
-  if (current.stage === 3) {
-    if (passed) return map;
-    return {
-      ...map,
-      [slug]: {
-        slug,
-        stage: 0,
-        dueDate: addDays(today, INTERVALS[0]),
-        lastReviewed: today,
-      },
-    };
-  }
-
-  // Extra solves before the due date change nothing
-  if (passed && today < current.dueDate) {
+  const current = Object.hasOwn(map, slug) ? map[slug] : undefined;
+  if (!current && !passed) return map;
+  if (current && passed && (current.stage === 3 || today < current.dueDate))
     return map;
-  }
-
-  // Failed review resets to 3 days
-  if (!passed) {
-    return {
-      ...map,
-      [slug]: {
-        slug,
-        stage: 0,
-        dueDate: addDays(today, INTERVALS[0]),
-        lastReviewed: today,
-      },
-    };
-  }
-
-  // Passing a due review advances 3 -> 7 -> 30 -> Mastered
-  if (current.stage === 0) {
-    return {
-      ...map,
-      [slug]: {
-        slug,
-        stage: 1,
-        dueDate: addDays(today, INTERVALS[1]),
-        lastReviewed: today,
-      },
-    };
-  }
-  if (current.stage === 1) {
-    return {
-      ...map,
-      [slug]: {
-        slug,
-        stage: 2,
-        dueDate: addDays(today, INTERVALS[2]),
-        lastReviewed: today,
-      },
-    };
-  }
+  const stage = passed && current ? ([1, 2, 3, 3] as const)[current.stage] : 0;
   return {
     ...map,
     [slug]: {
       slug,
-      stage: 3,
-      dueDate: today,
+      stage,
+      dueDate: stage === 3 ? today : addDays(today, INTERVALS[stage]),
       lastReviewed: today,
     },
   };

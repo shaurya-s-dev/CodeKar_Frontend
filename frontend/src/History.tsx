@@ -1,5 +1,4 @@
-import { Fragment } from "react";
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { languages, type Language } from "./drafts";
 type RecordRow = {
   id: number;
@@ -30,7 +29,11 @@ export function History({ api, slug }: { api: Archive; slug?: string }) {
         if (!active) return;
         const batch = await Promise.all(
           list.slice(i, i + 4).map(async (row) => {
-            if (row.problemSlug && row.code !== undefined) return row;
+            if (
+              row.problemSlug &&
+              ((slug && row.problemSlug !== slug) || row.code !== undefined)
+            )
+              return row;
             return { ...row, ...(await api.submission(row.id)) };
           }),
         );
@@ -111,7 +114,20 @@ export function History({ api, slug }: { api: Archive; slug?: string }) {
           {rows.length
             ? "No matching submissions. Clear your filters to see all attempts."
             : "No submissions yet. Pick a problem to submit your first solution."}{" "}
-          <a href="#problems">Browse problems →</a>
+          {rows.length ? (
+            <button
+              className="action secondary"
+              onClick={() => {
+                choose("");
+                filter("");
+                search("");
+              }}
+            >
+              Clear filters
+            </button>
+          ) : (
+            <a href="#problems">Browse problems →</a>
+          )}
         </p>
       ) : (
         <div className="overflow-x-auto">

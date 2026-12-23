@@ -72,3 +72,15 @@ test("stores separately per user and handles empty or broken storage", () => {
     "2026-05-04",
   );
 });
+test("ignores malformed local dates and invalid problem links", () => {
+  const row = { stage: 0, dueDate: "2028-02-29", lastReviewed: "2028-02-26" };
+  localStorage.setItem(
+    "codekar:revision:a",
+    JSON.stringify({
+      "two-sum": row,
+      invalid: { ...row, dueDate: "2027-02-29" },
+      "bad/id": row,
+    }),
+  );
+  expect(Object.keys(readRevisionQueue("a"))).toEqual(["two-sum"]);
+});

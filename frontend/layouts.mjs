@@ -31,6 +31,7 @@ try {
         login: "#credentials",
         problems: "#library tbody",
         history: "#records",
+        "metro/strings": ".station-link",
         dashboard: ".metrics",
         profile: ".awards",
         tournaments: "#extra form",
@@ -44,6 +45,14 @@ try {
           () => document.documentElement.scrollWidth - innerWidth,
         );
         if (extra > 0) errors.push([route, width, theme, extra]);
+        if (route === "problems") {
+          const head = await p
+            .locator(".practice-table thead th")
+            .first()
+            .boundingBox();
+          const row = await p.locator(".practice-row").first().boundingBox();
+          expect(head.y + head.height).toBeLessThanOrEqual(row.y + 1);
+        }
         if (route === "home") {
           await expect(
             p.getByText("Try a battle", { exact: true }),

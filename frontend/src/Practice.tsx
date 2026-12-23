@@ -1,4 +1,4 @@
-import { personalKey } from "./drafts";
+import { personalKey, readDraft } from "./drafts";
 import { Fragment, useMemo, useState } from "react";
 import { guides, startHereSlugs } from "./hints";
 import { readRevisionQueue, sampleRevisionQueue, toDateKey } from "./revision";
@@ -15,22 +15,6 @@ function loadSet(key: string): Set<string> {
     return new Set(raw ? (JSON.parse(raw) as string[]) : []);
   } catch {
     return new Set();
-  }
-}
-
-function saveLastProblem(slug: string, owner: string) {
-  try {
-    localStorage.setItem(personalKey(owner, "last"), slug);
-  } catch {
-    /* ignore storage errors */
-  }
-}
-
-function getLastProblem(owner: string): string | null {
-  try {
-    return localStorage.getItem(personalKey(owner, "last"));
-  } catch {
-    return null;
   }
 }
 
@@ -78,7 +62,6 @@ export function Practice({
   };
 
   const openProblem = (slug: string, review = false) => {
-    saveLastProblem(slug, owner);
     try {
       if (review) sessionStorage.setItem(personalKey(owner, "review"), slug);
       else sessionStorage.removeItem(personalKey(owner, "review"));
@@ -94,23 +77,24 @@ export function Practice({
       guest ? sampleRevisionQueue(today) : readRevisionQueue("account:" + user),
     [guest, user, today],
   );
-  const dueItems = Object.values(revisionMap)
+  const available = Object.values(revisionMap).filter((e) =>
+    rows.some((p) => p.slug === e.slug),
+  );
+  const dueItems = available
     .filter((e) => e.stage < 3 && e.dueDate <= today)
     .map((e) => ({
       ...e,
       title: rows.find((r) => r.slug === e.slug)?.title || e.slug,
     }));
-  const upcomingItems = Object.values(revisionMap)
+  const upcomingItems = available
     .filter((e) => e.stage < 3 && e.dueDate > today)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, 4)
+    .slice(0, 2)
     .map((e) => ({
       ...e,
       title: rows.find((r) => r.slug === e.slug)?.title || e.slug,
     }));
-  const masteredCount = Object.values(revisionMap).filter(
-    (e) => e.stage === 3,
-  ).length;
+  const masteredCount = available.filter((e) => e.stage === 3).length;
 
   const topics = useMemo(() => [...new Set(rows.map((p) => p.topic))], [rows]);
   const statuses = useMemo(
@@ -148,8 +132,10 @@ export function Practice({
     ? Math.floor(Date.now() / 86400000) % rows.length
     : 0;
   const potd = rows[dayIndex];
-  const lastSlug = getLastProblem(owner);
-  const lastProblem = rows.find((p) => p.slug === lastSlug) || rows[0];
+  const lastSlug = readDraft(personalKey(owner, "last"), "");
+  const previous = rows.find((p) => p.slug === lastSlug);
+  const lastProblem =
+    previous ?? startRows.find((p) => p.status !== "Solved") ?? rows[0];
 
   const chips = Object.entries(filters).filter(([, v]) => Boolean(v));
 
@@ -170,7 +156,7 @@ export function Practice({
               {guest ? "Revision queue · Sample" : "Revision queue"}
               {masteredCount > 0 ? ` · ${masteredCount} mastered` : ""}
             </small>
-            <strong>Due today ({dueItems.length})</strong>
+            <strong>Due for review ({dueItems.length})</strong>
             <div className="revision-links">
               {dueItems.length > 0 ? (
                 dueItems.slice(0, 2).map((item) => (
@@ -190,7 +176,6 @@ export function Practice({
                 <span className="quick-muted">
                   Next:{" "}
                   {upcomingItems
-                    .slice(0, 2)
                     .map((u) => `${u.title} (${u.dueDate.slice(5)})`)
                     .join(", ")}
                 </span>
@@ -216,9 +201,15 @@ export function Practice({
               className="quick-card"
               onClick={() => openProblem(lastProblem.slug)}
             >
-              <small>Continue where you left off</small>
+              <small>
+                {previous
+                  ? "Continue where you left off"
+                  : "Suggested starting point"}
+              </small>
               <strong>{lastProblem.title}</strong>
-              <span className="quick-link">Resume →</span>
+              <span className="quick-link">
+                {previous ? "Resume →" : "Open problem →"}
+              </span>
             </button>
           )}
           {rows.length > 0 && (
@@ -379,8 +370,8 @@ export function Practice({
                 onClick={() => setSheet("")}
               >
                 {sheet === "start"
-                  ? "Start here (10)"
-                  : "Interview basics (25)"}{" "}
+                  ? `Start here (${startRows.length})`
+                  : `Interview basics (${rows.length})`}{" "}
                 ×
               </button>
             )}
@@ -465,7 +456,6 @@ export function Practice({
                               href={"#problem/" + p.slug}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                saveLastProblem(p.slug, owner);
                                 try {
                                   sessionStorage.removeItem(
                                     personalKey(owner, "review"),

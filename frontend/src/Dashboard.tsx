@@ -10,7 +10,9 @@ const percent = (n: number, d: number) =>
   d ? Math.round((100 * n) / d) + "%" : "—";
 const accepted = (a: Attempt) => a.verdict === "ACCEPTED";
 export function Dashboard({ stats, catalog }: Overview) {
-  const rows = stats.attempts.filter((a) => a.verdict !== "SAVED");
+  const rows = stats.attempts.filter(
+    (a) => a.verdict !== "SAVED" && a.verdict !== "UNGRADED",
+  );
   const solved = new Set(rows.filter(accepted).map((a) => a.slug));
   const tried = new Set(rows.map((a) => a.slug));
   const seconds = (list: Attempt[]) => list.reduce((n, a) => n + a.seconds, 0);
@@ -48,6 +50,7 @@ export function Dashboard({ stats, catalog }: Overview) {
       new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13 + i),
     ),
   );
+  const peak = Math.max(1, ...dates.map((d) => days.get(d) ?? 0));
   const accuracy = (list: Attempt[]) =>
     percent(list.filter(accepted).length, list.length);
   const weekly = (start: number) =>
@@ -96,10 +99,7 @@ export function Dashboard({ stats, catalog }: Overview) {
                 <small>{days.get(d) || ""}</small>
                 <i
                   style={{
-                    height: Math.max(
-                      3,
-                      (84 * (days.get(d) || 0)) / Math.max(1, ...days.values()),
-                    ),
+                    height: Math.max(3, (84 * (days.get(d) || 0)) / peak),
                   }}
                 />
                 <small>{d.slice(-2)}</small>
@@ -128,7 +128,7 @@ export function Dashboard({ stats, catalog }: Overview) {
                   .slug
               }
             >
-              Review {weak.name} →
+              Practice {weak.name} →
             </a>
           )}
         </article>

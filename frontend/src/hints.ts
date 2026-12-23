@@ -53,7 +53,7 @@ export const guides: Record<string, ProblemGuide> = {
     space: "O(1)",
   },
   "mirror-check": {
-    hint1: "Compare matching characters from the outside in.",
+    hint1: "Compare characters from opposite ends.",
     hint2: "Stop immediately when a left/right pair disagrees.",
     approach: "Two pointers moving inward until `l >= r`.",
     time: "O(n)",

@@ -4,6 +4,7 @@ const routes = [
   "signup",
   "guest",
   "problems",
+  "metro",
   "history",
   "battles",
   "dashboard",

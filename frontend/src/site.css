@@ -6,3 +6,296 @@
 @import "../css/arena.css";
 @source "./*.tsx";
 @import "../css/guest.css";
+.metro-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 20px;
+  align-items: start;
+}
+.metro-grid .panel {
+  padding: clamp(16px, 3vw, 32px);
+}
+.rail {
+  --track: var(--primary-color);
+}
+.rail:nth-child(2) {
+  --track: #159c94;
+}
+.rail:nth-child(3) {
+  --track: #db9038;
+}
+.rail h2 {
+  font: 600 14px var(--mono);
+  margin: 0 0 16px;
+}
+.rail + .rail {
+  margin-top: 36px;
+}
+.rail > div {
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(var(--track), var(--track)) center 13px/100% 5px
+    no-repeat;
+}
+.rail button {
+  background: none;
+  color: var(--ink);
+  border: none;
+  width: 33%;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.rail i {
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  border: 4px solid var(--track);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+}
+.rail button:is(:hover, [aria-pressed="true"]) i {
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 6px var(--track);
+  background: var(--track);
+  color: white;
+}
+.rail small,
+.station-link small {
+  font: 12px var(--mono);
+  color: var(--mute);
+}
+.station-link {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+dialog.ck-dialog {
+  margin: auto;
+  width: min(500px, 92vw);
+  max-height: 84dvh;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 20px 80px #0005;
+}
+.ck-dialog::backdrop {
+  background: #020914ae;
+  backdrop-filter: blur(5px);
+}
+.ck-dialog p {
+  margin: 16px 0;
+}
+.ck-dialog textarea {
+  width: 100%;
+  resize: vertical;
+}
+.ck-dialog :is(input, textarea) {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 12px;
+}
+.shell .ck-dialog button,
+.ck-dialog .action {
+  background: var(--card);
+  padding: 8px;
+  border-radius: 6px;
+  min-height: 36px;
+}
+#matches {
+  overflow: auto;
+  max-height: 48dvh;
+  margin-block: 12px;
+}
+#matches button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  text-align: left;
+  padding: 11px;
+}
+#matches button:is(:hover, [aria-selected="true"]) {
+  background: color-mix(in srgb, var(--signal) 14%, transparent);
+  color: var(--ink);
+  box-shadow: inset 3px 0 var(--signal);
+}
+.ck-dialog small {
+  color: var(--mute);
+}
+.focus-tools {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  gap: 8px;
+}
+#studio .studio-bar .action {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+#studio .studio-timer,
+#studio .icon-btn,
+#studio .focus-tools > .action {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#studio .icon-btn:hover,
+#studio .focus-tools > .action:hover {
+  background: var(--card);
+  color: var(--primary-color);
+}
+#studio .panel {
+  border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#studio .studio-left,
+#studio #cases-panel {
+  padding: 0 clamp(14px, 1.35vw, 24px) 16px;
+}
+#studio #editor {
+  padding: 0;
+}
+#studio #editor .editor-toolbar {
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+#editor .draft-notice {
+  order: 3;
+  padding: 5px 14px;
+  font: 12px var(--mono);
+  border-top: 1px solid var(--border);
+}
+#studio #monaco {
+  border-radius: 0;
+  min-height: 60px;
+}
+#studio .compact-tabs {
+  margin: 0 0 14px;
+  gap: 4px 14px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+#studio .compact-tabs .action,
+#studio .mobile-tabs .action {
+  padding: 12px 2px;
+  color: var(--mute);
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+#studio
+  :is(.compact-tabs, .mobile-tabs)
+  .action:is([aria-pressed="true"], [aria-selected="true"], :hover) {
+  box-shadow: inset 0 -2px var(--signal);
+  color: var(--ink);
+}
+#studio .problem-meta pre,
+#studio .case-grid pre {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 12px;
+}
+#studio .problem-meta .kicker,
+#studio .case-grid .kicker {
+  font-size: 11px;
+  margin: 12px 0 7px;
+}
+#studio #title {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.035em;
+}
+#studio .compact-tabs .preview-note {
+  font-size: 11px;
+}
+#studio .compact-tabs a {
+  font-size: 13px;
+}
+body:has(.studio-bar[data-zen="true"]) .shell,
+#studio:has([data-zen="true"])
+  :is(.studio-left, #divider, .studio-pager, .studio-timer) {
+  display: none;
+}
+#studio:has([data-zen="true"]) {
+  height: 100dvh;
+  max-width: 1280px;
+  margin: auto;
+}
+#studio:has([data-zen="true"]) #split {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 850px) {
+  .metro-grid {
+    grid-template-columns: 1fr;
+  }
+  .studio-bar .focus-tools {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+  #studio .studio-bar {
+    gap: 4px;
+    grid-template-columns: 1fr 1fr;
+  }
+  #studio .studio-actions {
+    justify-content: end;
+    justify-self: end;
+  }
+  #studio .studio-bar .action {
+    padding: 5px 8px;
+  }
+  #studio #editor:not(.full) :is(#monaco, #source) {
+    flex: none;
+    height: 55dvh;
+  }
+  #studio:has([data-zen="true"]) #editor:not(.full) :is(#monaco, #source) {
+    height: calc(100dvh - 270px);
+    min-height: 200px;
+  }
+}
+@media (max-width: 520px) {
+  .shell nav {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .studio-bar .studio-pager {
+    gap: 2px;
+  }
+  #studio .studio-bar .action {
+    font-size: 12px;
+  }
+  .rail button {
+    font-size: 12px;
+  }
+}
+#studio .compact-tabs .action[aria-pressed="true"]:not(:focus-visible) {
+  outline: 0;
+}
+.ck-dialog button {
+  color: var(--ink);
+  cursor: pointer;
+  border: none;
+}
+.ck-dialog .action:not(.primary) {
+  background: var(--card);
+}

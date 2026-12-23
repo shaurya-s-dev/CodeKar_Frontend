@@ -1,3 +1,4 @@
+import {guides} from "../src/hints.ts";
 // Guest sessions use only browser memory.
 
 export let username = "";
@@ -145,37 +146,10 @@ export function clearSession() {
 // Guest activity never leaves the tab. Scores illustrate the UI, never evaluate source.
 let stats;
 const rooms=new Map();
-const hints=[
-  "Store earlier values in a map and look up the complement.",
-  "Compare characters from opposite ends.",
-  "Build answers from amount zero up.",
-  "Shrink the window once every required character is present.",
-  "Mark visited vertices before adding their neighbors.",
-  "Take the larger subtree depth and add one.",
-  "Track the lowest price seen so far as you scan forward.",
-  "Each step count is the sum of the previous two.",
-  "Push opening brackets on a stack and match on close.",
-  "Count character frequencies first, then scan left to right.",
-  "XOR or sum all indices 0..n against the array values.",
-  "Keep a candidate and cancel out differing values.",
-  "Halve the search interval by comparing the midpoint to target.",
-  "Count the 26 letter frequencies in both strings.",
-  "Reset the running sum when it drops below the current value.",
-  "At each house, choose between skipping or adding to two steps back.",
-  "Track the farthest index reachable as you walk left to right.",
-  "Advance the left pointer past the previous occurrence of a repeat.",
-  "Slide a fixed window of size k by adding the next and dropping the oldest.",
-  "Partition or sort descending to pick index k - 1.",
-  "Run BFS or union-find from each unvisited vertex.",
-  "In DFS, seeing an already-visited neighbor other than parent means a cycle.",
-  "Add the root value to the sums of its left and right subtrees.",
-  "Use a 2D DP table over prefixes of source and target.",
-  "Water above each bar is bounded by the shorter of the left and right peaks."
-];
 function seed(){
     rooms.clear();
     const attempts=[0,1,2,0,3,1,2,0,1,2,1,0,3,1].map((p,i)=>({
-        slug:problems[p].slug,seconds:180+i*34,at:Date.now()-(13-i)*86400000,
+        slug:problems[p].slug,language:["CPP","JS","CPP","PYTHON"][i%4],seconds:180+i*34,at:Date.now()-(13-i)*86400000,
         verdict:p===3||i%4===0?"WRONG_ANSWER":"ACCEPTED"
     }));
     stats={custom:{},sample:true,name:"Guest",wins:5,cups:1,attempts,
@@ -241,7 +215,7 @@ export function arena(q){
             match.tickets[0]=Math.max(0,match.tickets[0]-1);
         }
         match.messages.push({from:"Guest",text:q.text,help:q.help},{from:match.players[1],
-            text:q.help?hints[problems.findIndex(p=>p.slug===match.slug)]:"Try walking through the example with that approach."});
+            text:q.help?guides[match.slug]?.hint1??"Walk through the example by hand.":"Try walking through the example with that approach."});
     }
     return structuredClone({...room,now:Date.now()});
 }

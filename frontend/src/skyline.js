@@ -147,7 +147,33 @@ function train(t,day){
     c.restore();
 }
 // Only the landing page gets foreground motion. Keep the sign-in scene quiet.
+function cityLights(t,day){
+    c.save();
+    if(day){
+        const x=1770-(t*22+460)%1900, y=116+Math.sin(t*.55)*9;
+        rect(x-12,y,24,14,"#d35336");rect(x-8,y-4,16,22,"#eb7140");
+        rect(x-2,y-4,4,22,"#ffe8ad");rect(x-4,y+21,8,5,"#774837");
+    }else{
+        for(const [x,y] of [[1120,492],[1308,433],[1398,471],[1540,327],[1610,429]]){
+            for(let i=0;i<12;i++){
+                const phase=Math.sin(t*.48+i*27+x);
+                if(phase<.3)continue;
+                c.globalAlpha=(phase-.3)*.85;
+                rect(x+i%3*9,y+Math.floor(i/3)*12,4,6,i%3?"#ffbc79":"#89d5ff");
+            }
+        }
+        const pass=(t+15)%21;
+        if(pass<1.5){
+            for(let j=0;j<30;j++){
+                c.globalAlpha=(1-j/30)*Math.sin(pass*Math.PI/1.5);
+                rect(1490-pass*440+j*5,36+pass*159-j*1.8,5,2,"#f7eaca");
+            }
+        }
+    }
+    c.restore();
+}
 function skyline(t,day){
+    cityLights(t,day);
     if(day)return;
     // A distant plane passes in front of the moon and fades before the tower.
     const x=520+(t+6)%27*34, y=205-(x-520)*.157;

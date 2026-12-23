@@ -12,7 +12,10 @@
     "lint": "eslint \"*.mjs\" \"*.config.ts\" \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" --no-error-on-unmatched-pattern",
     "typecheck": "tsc --noEmit",
     "unit": "vitest run",
-    "test:e2e": "node smoke.mjs"
+    "test:e2e": "node smoke.mjs",
+    "test:studio": "node studio-check.mjs",
+    "test:live": "node multiplayer.mjs accounts && node multiplayer.mjs && node multiplayer.mjs brackets",
+    "test:layouts": "node layouts.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
@@ -31,7 +34,9 @@
     "vitest": "4.1.12"
   },
   "dependencies": {
+    "@jitl/quickjs-asmjs-mjs-release-sync": "0.32.0",
     "quickjs-emscripten": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

@@ -212,7 +212,9 @@ body:has(#editor.full){overflow:hidden}
 .guide ol li::before{content:"[ 0" counter(step) " ]";color:var(--peach);display:inline-block;margin-bottom:24px}
 .guide h2{font-size:clamp(32px,4vw,52px);letter-spacing:-.05em;margin:0}
 .kicker{margin-bottom:12px}
-.kicker::before{content:"// ";color:var(--peach)}
+.kicker{font:600 12px/1.5 var(--mono);letter-spacing:.075em;text-transform:uppercase;color:var(--mute)}
+.page-heading .kicker{display:flex;align-items:center;gap:11px}
+.page-heading .kicker::before{content:"";width:10px;height:10px;border:3px solid var(--primary-color);border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb,var(--primary-color) 12%,transparent)}
 
 #studio .panel{padding:clamp(15px,2vw,28px)}
 
@@ -438,8 +440,6 @@ details[open] summary{color:var(--primary-color)}
 .signal-train svg{width:24px;height:12px;display:block}
 .signal-lamps{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .signal-lamp{width:12px;height:12px;border-radius:999px;border:1px solid var(--border);background:var(--card)}
-.signal-lamp.pass{background:#52d18c;border-color:#52d18c;box-shadow:0 0 8px #52d18c66}
-.signal-lamp.fail{background:var(--signal);border-color:var(--signal);box-shadow:0 0 8px #ff452d66}
 @media(prefers-reduced-motion:no-preference){
   @keyframes train-pass{from{transform:translateX(-12px);opacity:.4}to{transform:translateX(0);opacity:1}}
   .signal-train{animation:train-pass .45s ease-out}
@@ -451,8 +451,6 @@ details[open] summary{color:var(--primary-color)}
 [data-phase="sunrise"] .hero::before,[data-phase="sunset"] .hero::before{background:linear-gradient(90deg,#fff7ebf2,#fff7ebd4 38%,transparent 65%)}
 
 .signal-lamp.grey{background:var(--border);border-color:var(--border);box-shadow:none}
-button.signal-lamp{padding:0;cursor:pointer}
-.signal-detail{margin-bottom:8px}
 
 .train-pass{border:2px solid var(--border);background:linear-gradient(135deg,var(--surface),var(--bg))}
 .pass-rank{font:600 13px var(--mono);color:var(--peach);margin:4px 0 0}
@@ -623,3 +621,8 @@ button.signal-lamp{padding:0;cursor:pointer}
 .speed-table { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .speed-table th, .speed-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; }
 @media (max-width: 640px) { .speed-grid { grid-template-columns: 1fr; } }
+
+.draft-notice{display:block;padding:4px 12px;color:var(--mute);font:12px var(--mono);overflow-wrap:anywhere}
+.signal-track{flex-wrap:wrap}
+.signal-track progress{max-width:100%;accent-color:var(--primary-color)}
+.chat-drawer-body input[type=checkbox]{width:auto;min-height:auto;accent-color:var(--primary-color)}

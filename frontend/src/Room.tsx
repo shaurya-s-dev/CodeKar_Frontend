@@ -127,7 +127,13 @@ export function Room({
   const mySeat = match && match.seat >= 0 ? match.seat : 0;
   const myTickets = tickets[mySeat] ?? 3;
 
+  const waiting = !!match?.pendingHint?.[mySeat];
+  const replying = !!match?.pendingHint?.[1 - mySeat];
+  const [confirmReply, confirm] = useState(false);
+  useEffect(() => confirm(false), [replying, index, room.code]);
   async function chat(help: boolean) {
+    if (help && (!active || waiting || myTickets <= 0)) return;
+    if (!help && replying && !confirmReply) return;
     if (sending) return;
     send(true);
     try {
@@ -175,7 +181,7 @@ export function Room({
       <p className="chat-subtitle">
         {room.sample ? "Simulated chat · " : ""}
         {active
-          ? "Ask for a nudge without leaving your code. Tickets punch only when your rival replies."
+          ? "Ask for a nudge without leaving your code. One pending request at a time. An opponent reply costs one ticket."
           : "Compare approaches, complexity and edge cases here."}
       </p>
       <div className="messages max-h-52 overflow-auto" role="log">
@@ -191,6 +197,7 @@ export function Room({
           </p>
         ))}
       </div>
+      {waiting && <p role="status">Hint requested · Waiting for a reply</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -205,14 +212,27 @@ export function Room({
           onChange={(e) => setText(e.target.value)}
         />
         <div className="tools">
-          <button className="action" disabled={sending || !text.trim()}>
+          {replying && (
+            <label>
+              <input
+                type="checkbox"
+                checked={confirmReply}
+                onChange={(e) => confirm(e.target.checked)}
+              />{" "}
+              Send as a hint and use one opponent ticket
+            </label>
+          )}
+          <button
+            className="action"
+            disabled={sending || !text.trim() || (replying && !confirmReply)}
+          >
             Send
           </button>
           {active && (
             <button
               type="button"
               className="action"
-              disabled={sending || myTickets <= 0}
+              disabled={sending || waiting || myTickets <= 0}
               onClick={(e) => {
                 if (e.detail < 2) chat(true);
               }}
@@ -256,7 +276,7 @@ export function Room({
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen((v) => !v)}
           >
-            Hint chat ({match.messages.length})
+            {active ? "Hint chat" : "Discussion"} ({match.messages.length})
           </button>
           <a href={room.size > 2 ? "#tournaments" : "#battles"}>
             {room.size > 2 ? "Bracket →" : "Room →"}

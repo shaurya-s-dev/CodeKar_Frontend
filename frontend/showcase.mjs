@@ -31,7 +31,7 @@ try {
     await page.goto(base + "#battles");
     await page.getByLabel("Room code").fill("CAFE2026");
     await page.getByText("Join room →").click();
-    await page.locator(".scores").waitFor();
+    await page.locator(".battle-platforms").waitFor();
     await shot("compete");
     await page.getByText("Ask for help").click();
     await page.getByText(/Compare characters/).waitFor();

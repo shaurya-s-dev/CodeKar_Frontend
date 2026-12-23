@@ -12,6 +12,10 @@ try {
     if (r.url().includes("/api/")) errors.push(r.url());
   });
   const base = "http://127.0.0.1:8094/";
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("codekar:theme"))
+      localStorage.setItem("codekar:theme", "dark");
+  });
   const response = await page.goto(base + "#home");
   expect(response.headers()["content-security-policy"]).toContain(
     "script-src 'self'",
@@ -53,22 +57,23 @@ try {
   }
   await page.locator("#lang").selectOption("CPP");
   await page.locator("#monaco .view-lines").waitFor();
+  await page.locator(".mobile-tabs button").first().click();
   await page.getByRole("button", { name: "Submissions", exact: true }).click();
   await page.locator("#studio #records").waitFor();
   await page.goto(base + "#problems");
   await page.getByRole("searchbox").fill("no-such-problem");
-  await page.getByText(/No matches/).waitFor();
+  await page.getByText(/No matching problems/).waitFor();
   await page.getByText("Clear all").click();
-  await page.getByRole("button", { name: "Filters" }).click();
-  await page.locator("dialog").getByText("EASY", { exact: true }).click();
-  await page.keyboard.press("Escape");
+  await page.getByLabel("Filter by difficulty").selectOption("EASY");
+  await expect(page.locator("#library tbody tr").first()).toBeVisible();
+  await expect(page.locator("#library tbody")).not.toContainText(/Hard|Medium/);
   await expect(page.locator("#library tbody .HARD")).toHaveCount(0);
   await page.goto(base + "#battles");
   await page.getByText("Play a sample match").click();
   await page.getByText("Ask for help").dblclick();
   await expect(page.getByText(/Could I get a hint/)).toHaveCount(1);
   await page.getByText(/Compare characters/).waitFor();
-  await page.locator(".scores summary").last().click();
+  await page.locator(".battle-platforms summary").last().click();
   await page
     .getByText(/Sample badges/)
     .last()
@@ -76,6 +81,8 @@ try {
   await page.locator(".match a.primary").click();
   await page.locator("#monaco .view-lines").waitFor();
   await page.click("#submit");
+  await page.locator(".mobile-tabs button").first().click();
+  await page.locator(".match-strip-actions button").click();
   await page.getByText("Post-match discussion").waitFor();
   await page.getByLabel("Message opponent").fill("Two pointers");
   await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -126,7 +133,7 @@ try {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(base + "#problems");
   await page.locator("#library tbody a").first().waitFor();
-  await expect(page.locator("#library aside")).toBeVisible();
+  await expect(page.locator("#library aside.practice-sidebar")).toBeVisible();
   await expect(
     page.locator("#library button").filter({ hasText: "Filters" }),
   ).toBeHidden();

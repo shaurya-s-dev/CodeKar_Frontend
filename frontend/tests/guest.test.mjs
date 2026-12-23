@@ -22,3 +22,13 @@ test("guest bracket, hints, progress and clean exit",async()=>{
   assert.throws(()=>call("state",{room}));
   guest.clearSession();
 });
+
+test("guest hints follow the room slug regardless of catalog order",()=>{
+ guest.startGuest()
+ try{
+ const {code}=guest.arena({action:"event",series:"quick"})
+ const match=guest.arena({action:"chat",room:code,round:0,text:"Hint?",help:true}).rounds[0][0]
+ assert.equal(match.slug,"mirror-check")
+ assert.match(match.messages.at(-1).text,/Compare characters/)
+ }finally{guest.clearSession()}
+})

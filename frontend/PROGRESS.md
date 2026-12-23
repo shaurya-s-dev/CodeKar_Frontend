@@ -41,3 +41,12 @@ After 110ab07 - Audit 3 Synchronize departures with train, add layered rain and 
 After e8f87d9 - Audit 4 Convert raster assets to WebP, load active theme images only, remove unused asset dirs/CSS, add CI, RELEASE.md and INTEGRATION.md updates. Checks passed. Next: Part 2.
 After 2b87feb - Part 2 Use midnight-clean.webp, replace rain with pixel snow/sakura and celebration fireworks, build LeetCode-style split view with mobile tabs, expand to 25 verified problems, and add train-line navbar. Checks passed.
 After 7d862ff - Part 2B Restore two-layer dark-mode rain, full-height split view with custom input and 3 mobile tabs, and align 25 problems across all 8 requested topics with examples and constraints. Checks passed.
+
+## Editor reliability pass after 138d84e
+- Split Studio into editor, local execution, draft, result and speed-check modules. Sample and custom runs use a dedicated limited QuickJS worker. Only Submit sends attempts. The UI shows aggregate grades, and labels local evaluation time separately.
+- Scoped practice state to each identity, retained original and review drafts separately, and added opt-in cleanup on explicit logout. Old unowned bookmark and recent keys are ignored and left intact. Fixed guest hints by slug and guarded pending hint requests and ticket replies in the UI.
+- Passed typecheck, lint, Prettier, production build, 17 Node tests, 14 Vitest tests, 5 native tests, smoke and studio-check, 44 Spring browser captures, layouts at four widths in both themes, account isolation and outages, a timed 1v1 with discussion, and 4/8-player tournaments.
+- Reproduce with npm run test:e2e and npm run test:layouts on 8094. Use npm run test:studio and npm run test:live only against an isolated temporary local Spring profile on port 18094. Live tests create disposable accounts.
+- Backend work remains for ungraded runs in other languages, per-case judge results, authoritative ticket charging and server-side limits. Client timing is an estimate. No backend, server-side arena or deployment changes.
+Progress now exports monthly PNGs and shows ranks. Local battle and hint observations only. Sensei requires 500 distinct solves and five opponents helped. Verified typecheck, lint, build, 34 tests, eight layouts and two PNG downloads. Next: server-backed history when available.
+Added Metro, command palette, Zen, Duck, city effects and refreshed editor. Passed typecheck, lint, build, 34 automated tests, smoke, layouts and node journey.mjs. Guest progress is sample data. No deployment.

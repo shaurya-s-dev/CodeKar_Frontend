@@ -1,6 +1,7 @@
 import type { Problem } from "./Practice";
 export type Attempt = {
   slug: string;
+  language?: string;
   seconds: number;
   at: number;
   verdict: string;

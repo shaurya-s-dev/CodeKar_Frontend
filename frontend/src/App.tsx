@@ -1,3 +1,4 @@
+import { clearPersonal } from "./drafts";
 import {
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { Guide } from "./Guide";
 import { Hero, Account } from "./Entry";
+import { Metro } from "./Metro";
 import { Navbar } from "./Navbar";
 import { Fireworks } from "./Fireworks";
 import { TrainDoors } from "./TrainDoors";
@@ -17,6 +19,7 @@ import { Studio } from "./Studio";
 import { Room } from "./Room";
 import { Lobby } from "./Lobby";
 import { History } from "./History";
+import { recordRoom } from "./dojo";
 import { Dashboard } from "./Dashboard";
 import { Profile } from "./Profile";
 import {
@@ -49,6 +52,7 @@ const titles: Record<string, string> = {
   profile: "Profile",
   battles: "Battles",
   tournaments: "Tournaments",
+  metro: "CodeKar Metro",
   problems: "Practice",
   history: "My submissions",
   studio: "Editor",
@@ -100,8 +104,25 @@ function App() {
     };
   }, []);
   const sample = mode === "guest";
-  function logout() {
+  function logout(clear = false) {
+    if (clear) {
+      if (
+        !confirm(
+          "Delete your saved drafts, bookmarks and revision queue in this browser and sign out?",
+        )
+      )
+        return;
+      try {
+        clearPersonal(sample ? "guest" : "account:" + server.username);
+      } catch {
+        alert(
+          "Browser storage could not be cleared. Check the site data on this device.",
+        );
+      }
+    }
+
     if (
+      !clear &&
       sample &&
       !confirm("Exit and clear sample history? Drafts stay in this browser.")
     )
@@ -234,6 +255,7 @@ function Workspace({
     ) {
       onCelebrate();
     }
+    if (!sample && next) recordRoom(api.username, prevRoom.current, next);
     prevRoom.current = next;
     setRoom(next);
     status("");
@@ -272,16 +294,21 @@ function Workspace({
         ]);
         if (active) load({ route, item, catalog });
       } else if (
-        ["dashboard", "battles", "tournaments", "profile", "problems"].includes(
-          page,
-        )
+        [
+          "dashboard",
+          "battles",
+          "tournaments",
+          "profile",
+          "metro",
+          "problems",
+        ].includes(page)
       ) {
         const [catalog, stats] = await Promise.all([
           api.listProblems(),
           Promise.resolve()
             .then(() => api.arena({ action: "stats" }, ""))
             .catch((e) => {
-              if (page !== "problems") throw e;
+              if (page !== "problems" && page !== "metro") throw e;
             }),
         ]);
         if (active) {
@@ -320,6 +347,7 @@ function Workspace({
       if (playing) {
         try {
           const next = await request({ action: "state", room: room.code });
+          if (!sample) recordRoom(api.username, room, next);
           setRoom((prev) =>
             prev?.code === next.code && prev.now <= next.now ? next : prev,
           );
@@ -329,9 +357,11 @@ function Workspace({
         }
       }
       if (sample) {
-        return playing
-          ? "Sample round complete · View the room for results."
-          : "Saved in guest history · Code was not graded.";
+        return {
+          message: playing
+            ? "Sample round complete · View the room for results."
+            : "Saved in guest history · Code was not graded.",
+        };
       }
       if (result.verdict === "ACCEPTED") onCelebrate();
       const userKey = "account:" + api.username;
@@ -341,18 +371,22 @@ function Workspace({
         result.verdict === "ACCEPTED",
       );
       writeRevisionQueue(userKey, updatedQueue);
-      return (
-        result.verdict.replaceAll("_", " ") +
-        " · " +
-        result.passed +
-        "/" +
-        result.total +
-        " tests passed."
-      );
+      return {
+        verdict: String(result.verdict),
+        passed: Number(result.passed),
+        total: Number(result.total),
+        message:
+          result.verdict.replaceAll("_", " ") +
+          " · " +
+          result.passed +
+          "/" +
+          result.total +
+          " tests passed.",
+      };
     }
     await api.submit(slug, language, code);
     saved.current.add(slug);
-    return "Saved without grading.";
+    return { message: "Saved without grading." };
   }
   if (page === "history")
     return (
@@ -396,9 +430,6 @@ function Workspace({
           guest={sample}
           user={api.username}
           submit={submit}
-          runBench={(code) =>
-            api.arena({ action: "bench", slug: item.slug, code }, "")
-          }
         >
           {room && match?.slug === item.slug && (
             <Room room={room} compact {...roomProps} />
@@ -406,11 +437,23 @@ function Workspace({
         </Studio>
       </section>
     );
-  if (page === "problems")
+  if (page === "metro" || page === "problems") {
+    const Library = page === "metro" ? Metro : Practice;
     return (
-      <section className="page" id="library">
-        <PageHeader label="Problem library" title="Practice" />
-        <Practice
+      <section className="page" id={page === "metro" ? "metro" : "library"}>
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          {page === "metro" ? (
+            <PageHeader label="Study routes" title="CodeKar Metro" />
+          ) : (
+            <>
+              <PageHeader label="Problem library" title="Practice" />
+              <a href="#metro" className="action secondary">
+                CodeKar Metro →
+              </a>
+            </>
+          )}
+        </div>
+        <Library
           guest={sample}
           ready={!!stats}
           user={api.username}
@@ -433,6 +476,7 @@ function Workspace({
         />
       </section>
     );
+  }
   if (!stats) return null;
   const tournament = page === "tournaments";
   return (

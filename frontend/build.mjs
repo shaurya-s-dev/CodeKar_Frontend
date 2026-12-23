@@ -9,13 +9,23 @@ const contracts = Object.fromEntries(
       input.map((v) => JSON.stringify(v)).join(", ") +
       ") → " +
       JSON.stringify(expected);
-    return [slug, { topic, args, example }];
+    return [slug, { topic, args, example, input, expected }];
   }),
 );
 writeFileSync(
   "js/contracts.js",
   "export const contracts=" + JSON.stringify(contracts, null, 2) + ";\n",
 );
+await build({
+  bundle: true,
+  minify: true,
+  format: "esm",
+  outdir: "assets",
+  entryPoints: { localRun: "src/runner.worker.ts" },
+  define: { process: "undefined" },
+  external: ["module"],
+  legalComments: "eof",
+});
 await build({
   bundle: true,
   minify: true,

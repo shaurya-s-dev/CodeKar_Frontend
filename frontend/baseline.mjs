@@ -77,7 +77,7 @@ try {
       await capture(path.split("/")[0], selector);
       if (path === "battles") {
         await page.getByText("Play a sample match").click();
-        await capture("room", ".scores");
+        await capture("room", ".battle-platforms");
       }
     }
     await page.close();

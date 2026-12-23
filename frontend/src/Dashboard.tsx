@@ -1,3 +1,4 @@
+import { Milestones } from "./Milestones";
 import type { Attempt, Overview } from "./types";
 import type { Problem } from "./Practice";
 import { PageHeader } from "./PageHeader";
@@ -84,6 +85,7 @@ export function Dashboard({ stats, catalog }: Overview) {
           </div>
         ))}
       </div>
+      <Milestones stats={stats} solved={solved.size} />
       <div className="my-6 grid gap-4 md:grid-cols-2">
         <article className="panel">
           <h2>Activity</h2>

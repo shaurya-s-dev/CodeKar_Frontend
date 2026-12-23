@@ -40,7 +40,9 @@ async function start(players) {
     await q.getByText("Join room →").click();
     await q.locator(".matchHead").waitFor();
   }
-  await Promise.all(players.map((q) => q.locator(".scores").waitFor()));
+  await Promise.all(
+    players.map((q) => q.locator(".battle-platforms").waitFor()),
+  );
   console.log("started", size, new Date().toISOString());
 }
 async function editor(p, code) {
@@ -152,11 +154,17 @@ if (process.argv[2] === "accounts") {
     await a.getByText("Ask for help").click();
     await b.getByText(/Could I get a hint/).waitFor();
     await b.getByLabel("Message opponent").fill("Remember complements");
+    await expect(a.getByText("Ask for help")).toBeDisabled();
+    await expect(b.getByText("Send", { exact: true })).toBeDisabled();
+    await b.getByLabel(/Send as a hint/).check();
     await b.getByText("Send", { exact: true }).click();
     await a.getByText(/Remember complements/).waitFor();
     console.log("hint delivered");
     await editor(a, "function solve(a,t){return [0,1]}");
     await editor(b, "function solve(a,t){return [1,2]}");
+    await Promise.all(
+      [a, b].map((p) => p.locator(".match-strip-actions button").click()),
+    );
     await a.getByText("Post-match discussion").waitFor({ timeout: 325000 });
     await a.getByLabel("Message opponent").fill("Compare solutions");
     await a.getByText("Send", { exact: true }).click();

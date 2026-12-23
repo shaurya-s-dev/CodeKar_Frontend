@@ -55,7 +55,7 @@ try {
         }
         if (route === "battles") {
           await p.getByText("Play a sample match").click();
-          await p.locator(".scores").waitFor();
+          await p.locator(".battle-platforms").waitFor();
           expect(
             await p.evaluate(() => document.documentElement.scrollWidth),
           ).toBeLessThanOrEqual(width);

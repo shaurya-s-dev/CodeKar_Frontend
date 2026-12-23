@@ -1,3 +1,4 @@
+import { personalKey } from "./drafts";
 import { Fragment, useMemo, useState } from "react";
 import { guides, startHereSlugs } from "./hints";
 import { readRevisionQueue, sampleRevisionQueue, toDateKey } from "./revision";
@@ -17,17 +18,17 @@ function loadSet(key: string): Set<string> {
   }
 }
 
-function saveLastProblem(slug: string) {
+function saveLastProblem(slug: string, owner: string) {
   try {
-    localStorage.setItem("codekar:last-problem", slug);
+    localStorage.setItem(personalKey(owner, "last"), slug);
   } catch {
     /* ignore storage errors */
   }
 }
 
-function getLastProblem(): string | null {
+function getLastProblem(owner: string): string | null {
   try {
-    return localStorage.getItem("codekar:last-problem");
+    return localStorage.getItem(personalKey(owner, "last"));
   } catch {
     return null;
   }
@@ -44,6 +45,7 @@ export function Practice({
   ready: boolean;
   user?: string;
 }) {
+  const owner = guest ? "guest" : "account:" + user;
   const [filters, set] = useState({
     topic: "",
     difficulty: "",
@@ -53,7 +55,7 @@ export function Practice({
   const [sheet, setSheet] = useState<"" | "start" | "all">("");
   const [sort, order] = useState("Number");
   const [bookmarks, setBookmarks] = useState<Set<string>>(() =>
-    loadSet("codekar:bookmarks"),
+    loadSet(personalKey(owner, "bookmarks")),
   );
   const [expanded, setExpanded] = useState<string | null>(null);
   const [hintLevel, setHintLevel] = useState<Record<string, number>>({});
@@ -64,7 +66,10 @@ export function Practice({
       if (next.has(slug)) next.delete(slug);
       else next.add(slug);
       try {
-        localStorage.setItem("codekar:bookmarks", JSON.stringify([...next]));
+        localStorage.setItem(
+          personalKey(owner, "bookmarks"),
+          JSON.stringify([...next]),
+        );
       } catch {
         /* ignore */
       }
@@ -73,10 +78,10 @@ export function Practice({
   };
 
   const openProblem = (slug: string, review = false) => {
-    saveLastProblem(slug);
+    saveLastProblem(slug, owner);
     try {
-      if (review) sessionStorage.setItem("codekar:review-slug", slug);
-      else sessionStorage.removeItem("codekar:review-slug");
+      if (review) sessionStorage.setItem(personalKey(owner, "review"), slug);
+      else sessionStorage.removeItem(personalKey(owner, "review"));
     } catch {
       /* ignore */
     }
@@ -143,7 +148,7 @@ export function Practice({
     ? Math.floor(Date.now() / 86400000) % rows.length
     : 0;
   const potd = rows[dayIndex];
-  const lastSlug = getLastProblem();
+  const lastSlug = getLastProblem(owner);
   const lastProblem = rows.find((p) => p.slug === lastSlug) || rows[0];
 
   const chips = Object.entries(filters).filter(([, v]) => Boolean(v));
@@ -460,7 +465,14 @@ export function Practice({
                               href={"#problem/" + p.slug}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                saveLastProblem(p.slug);
+                                saveLastProblem(p.slug, owner);
+                                try {
+                                  sessionStorage.removeItem(
+                                    personalKey(owner, "review"),
+                                  );
+                                } catch {
+                                  /* Storage is optional */
+                                }
                               }}
                             >
                               {p.title}
